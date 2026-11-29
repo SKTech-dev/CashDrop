@@ -85,7 +85,7 @@ export function getPublicSiteConfig(): PublicSiteConfig {
     process.env.NEXT_PUBLIC_ADMIN_WHATSAPP?.trim() ||
     process.env.ADMIN_WHATSAPP?.trim() ||
     "";
-  const adminWhatsapp = rawWhatsapp.replace(/\D/g, "");
+  const adminWhatsapp = normalizeWhatsAppPhone(rawWhatsapp);
   const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "";
 
   return {
@@ -171,8 +171,36 @@ export function getPublicSiteConfig(): PublicSiteConfig {
   };
 }
 
+/**
+ * Normalizes Sri Lankan & international phone strings to WhatsApp wa.me digits (E.164 without '+').
+ * Examples:
+ *  - "0742959366" -> "94742959366"
+ *  - "742959366" -> "94742959366"
+ *  - "+94 074 295 9366" -> "94742959366"
+ *  - "0094742959366" -> "94742959366"
+ */
+export function normalizeWhatsAppPhone(rawPhone: string): string {
+  let digits = rawPhone.replace(/\D/g, "");
+  if (!digits) {
+    return "";
+  }
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+  }
+  if (/^9407\d{8}$/.test(digits)) {
+    return `94${digits.slice(3)}`;
+  }
+  if (/^07\d{8}$/.test(digits)) {
+    return `94${digits.slice(1)}`;
+  }
+  if (/^7\d{8}$/.test(digits)) {
+    return `94${digits}`;
+  }
+  return digits;
+}
+
 export function formatPhoneDisplay(rawPhone: string): string {
-  const digits = rawPhone.replace(/\D/g, "");
+  const digits = normalizeWhatsAppPhone(rawPhone);
   if (!digits) {
     return "Not configured";
   }

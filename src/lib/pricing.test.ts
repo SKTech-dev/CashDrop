@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatPhoneDisplay, getPublicSiteConfig } from "./config";
 import {
+  formatPhoneDisplay,
+  getPublicSiteConfig,
+  normalizeWhatsAppPhone,
+} from "./config";
+import {
+  buildWhatsAppUrl,
   calculateCapitalPoolMetrics,
   calculateLoanExtension,
   calculateLoanOffer,
@@ -250,9 +255,20 @@ describe("Zod Validation Guards", () => {
 });
 
 describe("Public Config & Contact Formatting", () => {
-  it("formats Sri Lankan WhatsApp numbers cleanly", () => {
+  it("normalizes and formats Sri Lankan WhatsApp numbers cleanly", () => {
+    expect(normalizeWhatsAppPhone("0742959366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("742959366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("+94 074 295 9366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("0094742959366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("94742959366")).toBe("94742959366");
+
+    expect(formatPhoneDisplay("0742959366")).toBe("+94 74 295 9366");
     expect(formatPhoneDisplay("94771234567")).toBe("+94 77 123 4567");
     expect(formatPhoneDisplay("")).toBe("Not configured");
+
+    expect(buildWhatsAppUrl("0742959366", "Hi")).toBe(
+      "https://wa.me/94742959366?text=Hi"
+    );
   });
 
   it("provides University of Moratuwa and CashDrop defaults", () => {
