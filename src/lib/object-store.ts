@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -19,24 +20,25 @@ const MAX_UPLOAD_BYTES = 350 * 1024;
 
 let cachedS3Client: S3Client | null = null;
 
-export function getObjectStoreProvider(): ObjectStoreProvider {
-  const raw = process.env.OBJECT_STORE_PROVIDER?.trim().toLowerCase();
-  return raw === "s3" ? "s3" : "postgres";
-}
-
-function getS3Config() {
-  const endpoint = process.env.S3_ENDPOINT?.trim();
-  const region = process.env.S3_REGION?.trim() || "auto";
-  const bucket = process.env.S3_BUCKET?.trim();
-  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim();
-  const publicBaseUrl = process.env.S3_PUBLIC_BASE_URL?.trim();
-
-  if (!bucket || !accessKeyId || !secretAccessKey) {
-    throw new Error(
-      "OBJECT_STORE_PROVIDER is set to 's3' (Neon Object Storage), but S3_BUCKET, S3_ACCESS_KEY_ID, or S3_SECRET_ACCESS_KEY is missing."
-    );
-  }
+function getRawS3Config() {
+  const endpoint =
+    process.env.S3_ENDPOINT?.trim() ||
+    process.env.AWS_ENDPOINT_URL_S3?.trim() ||
+    "";
+  const region =
+    process.env.S3_REGION?.trim() ||
+    process.env.AWS_REGION?.trim() ||
+    "auto";
+  const bucket = process.env.S3_BUCKET?.trim() || "uploads";
+  const accessKeyId =
+    process.env.S3_ACCESS_KEY_ID?.trim() ||
+    process.env.AWS_ACCESS_KEY_ID?.trim() ||
+    "";
+  const secretAccessKey =
+    process.env.S3_SECRET_ACCESS_KEY?.trim() ||
+    process.env.AWS_SECRET_ACCESS_KEY?.trim() ||
+    "";
+  const publicBaseUrl = process.env.S3_PUBLIC_BASE_URL?.trim() || "";
 
   return {
     endpoint,
@@ -48,6 +50,30 @@ function getS3Config() {
   };
 }
 
+export function getObjectStoreProvider(): ObjectStoreProvider {
+  const raw = process.env.OBJECT_STORE_PROVIDER?.trim().toLowerCase();
+  if (raw === "s3" || raw === "neon") {
+    return "s3";
+  }
+  if (raw === "postgres") {
+    return "postgres";
+  }
+  const cfg = getRawS3Config();
+  return cfg.endpoint && cfg.accessKeyId && cfg.secretAccessKey
+    ? "s3"
+    : "postgres";
+}
+
+function getS3Config() {
+  const cfg = getRawS3Config();
+  if (!cfg.bucket || !cfg.accessKeyId || !cfg.secretAccessKey) {
+    throw new Error(
+      "Neon Object Storage ('s3') selected, but S3_BUCKET / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY is missing."
+    );
+  }
+  return cfg;
+}
+
 function getS3Client(): S3Client {
   if (cachedS3Client) {
     return cachedS3Client;
@@ -56,7 +82,8 @@ function getS3Client(): S3Client {
   cachedS3Client = new S3Client({
     region: cfg.region,
     endpoint: cfg.endpoint || undefined,
-    forcePathStyle: Boolean(cfg.endpoint),
+    // Neon Object Storage requires path-style addressing with SigV4.
+    forcePathStyle: true,
     credentials: {
       accessKeyId: cfg.accessKeyId,
       secretAccessKey: cfg.secretAccessKey,
@@ -193,4 +220,27 @@ export async function getStoredObject(key: string): Promise<{
     contentType: row.contentType,
     sizeBytes: row.sizeBytes,
   };
+}
+
+export async function deleteStoredObject(key: string): Promise<void> {
+  if (!isValidObjectKey(key)) {
+    return;
+  }
+
+  const provider = getObjectStoreProvider();
+
+  if (provider === "s3") {
+    const cfg = getS3Config();
+    const client = getS3Client();
+    await client.send(
+      new DeleteObjectCommand({
+        Bucket: cfg.bucket,
+        Key: key,
+      })
+    );
+    return;
+  }
+
+  const db = getDb();
+  await db.delete(storedObjects).where(eq(storedObjects.key, key));
 }
