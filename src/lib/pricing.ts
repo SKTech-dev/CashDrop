@@ -1,4 +1,4 @@
-import { getPublicSiteConfig } from "./config";
+import { getPublicSiteConfig, normalizeWhatsAppPhone } from "./config";
 
 export type LoanPlanType = "PLAN_A" | "PLAN_B";
 export type LoanItemStatus = "ACTIVE" | "REPAID" | "FOR_SALE" | "SOLD";
@@ -275,7 +275,7 @@ export function formatLkr(amount: number): string {
 }
 
 export function buildWhatsAppUrl(phone: string, text: string): string {
-  const sanitizedPhone = phone.replace(/\D/g, "");
+  const sanitizedPhone = normalizeWhatsAppPhone(phone);
   return `https://wa.me/${sanitizedPhone}?text=${encodeURIComponent(text)}`;
 }
 
