@@ -215,6 +215,31 @@ describe("Zod Validation Guards", () => {
     expect(traversalPayload.success).toBe(false);
   });
 
+  it("allows up to 4 images and rejects 5 images", () => {
+    const fourImages = createLoanSchema.safeParse({
+      ...validPayload,
+      images: [
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+      ],
+    });
+    expect(fourImages.success).toBe(true);
+
+    const fiveImages = createLoanSchema.safeParse({
+      ...validPayload,
+      images: [
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+      ],
+    });
+    expect(fiveImages.success).toBe(false);
+  });
+
   it("rejects negative resale prices", () => {
     const badPrice = moveToStoreSchema.safeParse({
       itemId: 1,

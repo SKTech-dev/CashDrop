@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   customType,
   index,
@@ -48,6 +49,10 @@ export const items = pgTable(
     itemName: text("item_name").notNull(),
     conditionNotes: text("condition_notes").notNull(),
     imageData: text("image_data").notNull(),
+    galleryImages: text("gallery_images")
+      .array()
+      .notNull()
+      .default(sql`ARRAY[]::text[]`),
     estimatedValue: integer("estimated_value").notNull(),
     planType: planTypeEnum("plan_type").notNull(),
     days: integer("days").notNull(),

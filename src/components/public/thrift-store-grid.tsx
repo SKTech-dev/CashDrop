@@ -1,6 +1,13 @@
 "use client";
 
-import { MessageCircle, ShoppingBag, Tag } from "lucide-react";
+import { useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageCircle,
+  ShoppingBag,
+  Tag,
+} from "lucide-react";
 import type { PublicStoreItem } from "@/db/queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +33,18 @@ export function ThriftStoreGrid({
   config,
   dbConfigured,
 }: ThriftStoreGridProps) {
+  const [activePhotoIndex, setActivePhotoIndex] = useState<
+    Record<number, number>
+  >({});
+
+  function stepPhoto(itemId: number, total: number, delta: number) {
+    setActivePhotoIndex((prev) => {
+      const current = prev[itemId] ?? 0;
+      const next = (current + delta + total) % total;
+      return { ...prev, [itemId]: next };
+    });
+  }
+
   return (
     <section id="store" className="scroll-mt-24 space-y-6">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
@@ -76,6 +95,16 @@ export function ThriftStoreGrid({
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
+            const gallery =
+              item.images && item.images.length > 0
+                ? item.images
+                : [item.imageData];
+            const currentIdx = Math.min(
+              activePhotoIndex[item.id] ?? 0,
+              gallery.length - 1
+            );
+            const activeSrc = gallery[currentIdx] ?? item.imageData;
+
             const buyHref = buildWhatsAppUrl(
               config.adminWhatsapp,
               `Hi ${config.brandName}! I'd like to buy item ${item.loanCode} (${item.itemName}) listed on the ${config.universityShortName} Thrift Store for ${formatLkr(item.resalePrice)}. Is it still available?`
@@ -89,8 +118,8 @@ export function ThriftStoreGrid({
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={item.imageData}
-                    alt={item.itemName}
+                    src={activeSrc}
+                    alt={`${item.itemName} photo ${currentIdx + 1}`}
                     className="h-full w-full object-cover"
                     loading="lazy"
                   />
@@ -102,6 +131,37 @@ export function ThriftStoreGrid({
                       For Sale
                     </Badge>
                   </div>
+
+                  {gallery.length > 1 && (
+                    <>
+                      <Badge
+                        variant="secondary"
+                        className="absolute top-3 right-3 bg-slate-900/75 font-mono text-[11px] text-white"
+                      >
+                        {currentIdx + 1}/{gallery.length}
+                      </Badge>
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="secondary"
+                        aria-label="Previous photo"
+                        onClick={() => stepPhoto(item.id, gallery.length, -1)}
+                        className="absolute top-1/2 left-2 -translate-y-1/2 bg-white/90 shadow-sm hover:bg-white"
+                      >
+                        <ChevronLeft className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="secondary"
+                        aria-label="Next photo"
+                        onClick={() => stepPhoto(item.id, gallery.length, 1)}
+                        className="absolute top-1/2 right-2 -translate-y-1/2 bg-white/90 shadow-sm hover:bg-white"
+                      >
+                        <ChevronRight className="size-3.5" />
+                      </Button>
+                    </>
+                  )}
                 </div>
 
                 <CardHeader className="pb-2">

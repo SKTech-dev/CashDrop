@@ -10,6 +10,7 @@ import {
   Loader2,
   MessageCircle,
   Plus,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createLoanAction } from "@/actions/loans";
@@ -49,9 +50,27 @@ import {
   type LoanPlanType,
 } from "@/lib/pricing";
 
+const MAX_IMAGES = 4;
+
+interface UploadedPhoto {
+  dataUrl: string;
+  sizeKb: number;
+}
+
 interface NewLoanSheetProps {
   availableCashToLend: number;
   dbConfigured: boolean;
+}
+
+function normalizeSriLankaLocalDigits(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("94") && digits.length > 9) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 9);
 }
 
 export function NewLoanSheet({
@@ -67,12 +86,11 @@ export function NewLoanSheet({
   const [planType, setPlanType] = useState<LoanPlanType>("PLAN_A");
   const [itemName, setItemName] = useState("");
   const [conditionNotes, setConditionNotes] = useState("");
-  const [imageData, setImageData] = useState("");
-  const [imageSizeKb, setImageSizeKb] = useState<number | null>(null);
+  const [uploadedImages, setUploadedImages] = useState<UploadedPhoto[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [studentId, setStudentId] = useState("");
-  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [whatsappLocal, setWhatsappLocal] = useState("");
 
   const [createdLoan, setCreatedLoan] = useState<AdminItemDTO | null>(null);
 
@@ -95,34 +113,57 @@ export function NewLoanSheet({
     setPlanType("PLAN_A");
     setItemName("");
     setConditionNotes("");
-    setImageData("");
-    setImageSizeKb(null);
+    setUploadedImages([]);
     setCustomerName("");
     setStudentId("");
-    setWhatsappNumber("");
+    setWhatsappLocal("");
     setCreatedLoan(null);
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length === 0) {
       return;
     }
+
+    const remainingSlots = MAX_IMAGES - uploadedImages.length;
+    if (remainingSlots <= 0) {
+      toast.warning(`Maximum ${MAX_IMAGES} photos allowed per item.`);
+      return;
+    }
+
+    const filesToProcess = files.slice(0, remainingSlots);
+    if (files.length > remainingSlots) {
+      toast.warning(
+        `Only ${remainingSlots} more photo(s) allowed (max ${MAX_IMAGES}). Extra files skipped.`
+      );
+    }
+
     setCompressing(true);
     try {
-      const compressed = await compressImageToJpeg(file);
-      setImageData(compressed.dataUrl);
-      setImageSizeKb(compressed.sizeKb);
-      toast.success(`Photo compressed to ${compressed.sizeKb} KB JPEG.`);
+      const processed: UploadedPhoto[] = [];
+      for (const file of filesToProcess) {
+        const compressed = await compressImageToJpeg(file);
+        processed.push(compressed);
+      }
+      setUploadedImages((prev) => [...prev, ...processed].slice(0, MAX_IMAGES));
+      toast.success(
+        `Added ${processed.length} photo(s) (${processed
+          .map((p) => `${p.sizeKb} KB`)
+          .join(", ")}).`
+      );
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to process image."
       );
-      setImageData("");
-      setImageSizeKb(null);
     } finally {
       setCompressing(false);
     }
+  }
+
+  function removePhoto(index: number) {
+    setUploadedImages((prev) => prev.filter((_, idx) => idx !== index));
   }
 
   function buildBorrowerWhatsAppUrl(loan: AdminItemDTO): string {
@@ -132,13 +173,13 @@ export function NewLoanSheet({
       day: "2-digit",
     });
     const text = [
-      `Hi ${loan.customerName}, your campus collateral loan (${loan.loanCode}) is confirmed!`,
+      `Hi ${loan.customerName}, your collateral loan (${loan.loanCode}) is confirmed!`,
       `• Item: ${loan.itemName}`,
       `• Cash Disbursed: ${formatLkr(loan.cashGiven)}`,
       `• Agreed Repayment: ${formatLkr(loan.repaymentDue)}`,
-      `• Due Date: ${dueStr}`,
+      `• Due Date: ${dueStr} (before 23:59 / 11:59 PM)`,
       ``,
-      `Please find your signed PDF Collateral Receipt attached above.`,
+      `Please find your PDF Collateral Receipt attached above.`,
     ].join("\n");
     return buildWhatsAppUrl(loan.whatsappNumber, text);
   }
@@ -155,22 +196,28 @@ export function NewLoanSheet({
       );
       return;
     }
-    if (!imageData) {
-      toast.error("Please upload a collateral item photo first.");
+    if (uploadedImages.length === 0) {
+      toast.error("Please upload at least 1 collateral item photo.");
+      return;
+    }
+    if (!/^7\d{8}$/.test(whatsappLocal)) {
+      toast.error("Enter the 9 digits after +94 (e.g. 771234567).");
       return;
     }
 
     startTransition(async () => {
+      const imageUrls = uploadedImages.map((img) => img.dataUrl);
       const result = await createLoanAction({
         estimatedValue: parsedValue,
         days,
         planType,
         itemName,
         conditionNotes,
-        imageData,
+        imageData: imageUrls[0],
+        images: imageUrls,
         customerName,
         studentId,
-        whatsappNumber,
+        whatsappNumber: `94${whatsappLocal}`,
       });
 
       if (!result.ok) {
@@ -424,40 +471,69 @@ export function NewLoanSheet({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="intake-photo">
-                    Collateral Photo (Auto-compressed &le; 300KB)
+                    Collateral Photos (Max {MAX_IMAGES}, auto-compressed)
                   </Label>
-                  {imageSizeKb !== null && (
-                    <Badge variant="outline" className="font-mono text-xs">
-                      {imageSizeKb} KB JPEG
-                    </Badge>
-                  )}
+                  <Badge variant="outline" className="font-mono text-xs">
+                    {uploadedImages.length} / {MAX_IMAGES} photos
+                  </Badge>
                 </div>
                 <Input
                   id="intake-photo"
                   type="file"
+                  multiple
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleImageUpload}
-                  disabled={compressing}
+                  disabled={compressing || uploadedImages.length >= MAX_IMAGES}
                 />
                 {compressing && (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Loader2 className="size-3.5 animate-spin" />
-                    Compressing image for database &amp; PDF receipt...
+                    Compressing image(s) for object storage &amp; PDF receipt...
                   </p>
                 )}
-                {imageData ? (
-                  <div className="relative h-32 w-full overflow-hidden rounded-lg border bg-slate-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imageData}
-                      alt="Collateral preview"
-                      className="h-full w-full object-contain"
-                    />
+                {uploadedImages.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {uploadedImages.map((photo, index) => (
+                      <div
+                        key={`${index}-${photo.sizeKb}`}
+                        className="relative h-28 overflow-hidden rounded-lg border bg-slate-100"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={photo.dataUrl}
+                          alt={`Collateral preview ${index + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="absolute top-1.5 left-1.5 flex gap-1">
+                          {index === 0 && (
+                            <Badge className="bg-slate-900/85 text-[10px] text-white">
+                              Cover
+                            </Badge>
+                          )}
+                          <Badge
+                            variant="secondary"
+                            className="bg-white/90 font-mono text-[10px]"
+                          >
+                            {photo.sizeKb} KB
+                          </Badge>
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="destructive"
+                          aria-label={`Remove photo ${index + 1}`}
+                          onClick={() => removePhoto(index)}
+                          className="absolute top-1.5 right-1.5 bg-white/95 hover:bg-destructive hover:text-white"
+                        >
+                          <X className="size-3" />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="flex h-20 items-center justify-center gap-2 rounded-lg border border-dashed text-xs text-muted-foreground">
                     <ImagePlus className="size-4" />
-                    Upload clear photo of item &amp; serial sticker
+                    Upload up to {MAX_IMAGES} clear photos (front, back, serial)
                   </div>
                 )}
               </div>
@@ -482,7 +558,7 @@ export function NewLoanSheet({
                 <Label htmlFor="intake-student-id">University Student ID</Label>
                 <Input
                   id="intake-student-id"
-                  placeholder="e.g. IT21045678"
+                  placeholder="e.g. 210456A"
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
                   required
@@ -490,16 +566,34 @@ export function NewLoanSheet({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="intake-whatsapp">
-                  WhatsApp Number (947XXXXXXXX)
-                </Label>
-                <Input
-                  id="intake-whatsapp"
-                  placeholder="94771234567"
-                  value={whatsappNumber}
-                  onChange={(e) => setWhatsappNumber(e.target.value)}
-                  required
-                />
+                <Label htmlFor="intake-whatsapp">WhatsApp Number</Label>
+                <div className="flex items-center gap-1.5">
+                  <Badge
+                    variant="secondary"
+                    className="h-8 shrink-0 px-2.5 font-mono text-xs font-semibold text-slate-800"
+                  >
+                    +94
+                  </Badge>
+                  <Input
+                    id="intake-whatsapp"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={12}
+                    placeholder="771234567"
+                    value={whatsappLocal}
+                    onChange={(e) =>
+                      setWhatsappLocal(
+                        normalizeSriLankaLocalDigits(e.target.value)
+                      )
+                    }
+                    className="font-mono"
+                    required
+                  />
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Country code +94 is fixed — enter the 9 digits after it (e.g.
+                  771234567).
+                </p>
               </div>
             </div>
 

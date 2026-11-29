@@ -158,8 +158,17 @@ export async function generateCollateralReceiptPdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
 
-  const resolvedImage = await resolveImageForPdf(loan.imageData);
-  const textMaxWidth = resolvedImage ? halfWidth - 38 : halfWidth - 8;
+  const sourceImages = (
+    loan.images && loan.images.length > 0 ? loan.images : [loan.imageData]
+  ).slice(0, 4);
+  const resolvedImages = (
+    await Promise.all(sourceImages.map((url) => resolveImageForPdf(url)))
+  ).filter((img): img is { dataUrl: string; format: "JPEG" | "PNG" | "WEBP" } =>
+    Boolean(img)
+  );
+  const primaryImage = resolvedImages[0] ?? null;
+
+  const textMaxWidth = primaryImage ? halfWidth - 38 : halfWidth - 8;
   doc.text(`Item: ${loan.itemName}`, rightX + 4, y + 15, {
     maxWidth: textMaxWidth,
   });
@@ -168,11 +177,11 @@ export async function generateCollateralReceiptPdf(
     maxWidth: textMaxWidth,
   });
 
-  if (resolvedImage) {
+  if (primaryImage) {
     try {
       doc.addImage(
-        resolvedImage.dataUrl,
-        resolvedImage.format,
+        primaryImage.dataUrl,
+        primaryImage.format,
         rightX + halfWidth - 32,
         y + 11,
         28,
@@ -197,7 +206,10 @@ export async function generateCollateralReceiptPdf(
     ["Cash Disbursed / Principal (P)", formatLkr(loan.cashGiven)],
     ["Service Fee (F)", formatLkr(fee)],
     ["Loan Duration (D)", `${loan.days} Day(s)`],
-    ["Maturity / Due Date", formatDateOnly(loan.dueDate)],
+    [
+      "Maturity / Due Date",
+      `${formatDateOnly(loan.dueDate)} (before 23:59 / 11:59 PM)`,
+    ],
     ["TOTAL AGREED REPAYMENT DUE (R)", formatLkr(loan.repaymentDue)],
   ];
 
@@ -219,7 +231,7 @@ export async function generateCollateralReceiptPdf(
   // Forfeiture & Buy-Back Clause
   doc.setFillColor(254, 242, 242);
   doc.setDrawColor(248, 113, 113);
-  doc.roundedRect(margin, y, contentWidth, 40, 2, 2, "FD");
+  doc.roundedRect(margin, y, contentWidth, 45, 2, 2, "FD");
 
   doc.setTextColor(153, 27, 27);
   doc.setFont("helvetica", "bold");
@@ -229,22 +241,39 @@ export async function generateCollateralReceiptPdf(
   doc.setTextColor(69, 10, 10);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
+  const dueDateLabel = formatDateOnly(loan.dueDate);
   const clauseText =
-    `1. Fixed Agreed Payback: Early repayment prior to ${formatDateOnly(loan.dueDate)} requires the full agreed repayment amount of ${formatLkr(loan.repaymentDue)} (no partial-day fee rebates).\n` +
-    `2. Extensions: Any extension must be requested via WhatsApp before the due date and requires an updated written addendum.\n` +
-    `3. Default & Ownership Transfer: Failure to repay ${formatLkr(loan.repaymentDue)} in full on or before ${formatDateOnly(loan.dueDate)} automatically forfeits buy-back rights and transfers full ownership of "${loan.itemName}" to ${BRAND_NAME} for public ${STORE_NAME} resale.`;
+    `1. Fixed Agreed Payback & Cutoff Time: You must return the full agreed repayment amount of ${formatLkr(loan.repaymentDue)} on or before 23:59 (11:59 PM) on ${dueDateLabel}. Early repayment prior to ${dueDateLabel} still requires the full agreed amount of ${formatLkr(loan.repaymentDue)} (no partial-day fee rebates).\n` +
+    `2. Extensions: Any extension must be requested via WhatsApp before 23:59 (11:59 PM) on ${dueDateLabel} and requires an updated written addendum.\n` +
+    `3. Default & Ownership Transfer: Failure to return ${formatLkr(loan.repaymentDue)} in full before 23:59 (11:59 PM) on ${dueDateLabel} automatically forfeits buy-back rights and transfers full ownership of "${loan.itemName}" to ${BRAND_NAME} for public ${STORE_NAME} resale.`;
   doc.text(clauseText, margin + 4, y + 14, {
     maxWidth: contentWidth - 8,
     lineHeightFactor: 1.4,
   });
 
-  y += 50;
-  doc.setTextColor(51, 65, 85);
-  doc.setFontSize(8.5);
-  doc.line(margin, y, margin + 65, y);
-  doc.line(pageWidth - margin - 65, y, pageWidth - margin, y);
-  doc.text("Borrower Signature & Date", margin, y + 5);
-  doc.text(`${BRAND_NAME} Authorized Admin`, pageWidth - margin - 65, y + 5);
+  if (resolvedImages.length > 1) {
+    y += 52;
+    doc.setTextColor(15, 23, 42);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text(
+      `ADDITIONAL COLLATERAL PHOTOS (${resolvedImages.length} total)`,
+      margin,
+      y
+    );
+    y += 4;
+    const extraPhotos = resolvedImages.slice(1, 4);
+    extraPhotos.forEach((img, idx) => {
+      const boxX = margin + idx * 42;
+      doc.setDrawColor(203, 213, 225);
+      doc.rect(boxX, y, 36, 36);
+      try {
+        doc.addImage(img.dataUrl, img.format, boxX + 1, y + 1, 34, 34);
+      } catch {
+        // Ignore malformed image data in PDF renderer
+      }
+    });
+  }
 
   doc.save(`Receipt-${loan.loanCode}.pdf`);
 }
@@ -319,7 +348,7 @@ export function generateExtensionAddendumPdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.text(
-    `All terms of the original collateral receipt remain in force. Failure to repay the updated sum of ${formatLkr(summary.newRepaymentDue)} on or before ${formatDateOnly(summary.newDueDate)} transfers ownership of "${loan.itemName}" to ${BRAND_NAME} for ${STORE_NAME} sale.`,
+    `All terms of the original collateral receipt remain in force. Failure to return the updated sum of ${formatLkr(summary.newRepaymentDue)} on or before 23:59 (11:59 PM) on ${formatDateOnly(summary.newDueDate)} transfers ownership of "${loan.itemName}" to ${BRAND_NAME} for ${STORE_NAME} sale.`,
     margin + 4,
     y + 14,
     { maxWidth: contentWidth - 8, lineHeightFactor: 1.4 }
