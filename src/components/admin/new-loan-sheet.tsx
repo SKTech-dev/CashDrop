@@ -590,10 +590,6 @@ export function NewLoanSheet({
                     required
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Country code +94 is fixed — enter the 9 digits after it (e.g.
-                  771234567).
-                </p>
               </div>
             </div>
 
