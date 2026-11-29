@@ -200,6 +200,20 @@ describe("Zod Validation Guards", () => {
     expect(svgImage.success).toBe(false);
   });
 
+  it("accepts /api/objects/<uuid>.jpg and rejects path traversal image keys", () => {
+    const objectStorePayload = createLoanSchema.safeParse({
+      ...validPayload,
+      imageData: "/api/objects/550e8400-e29b-41d4-a716-446655440000.jpg",
+    });
+    expect(objectStorePayload.success).toBe(true);
+
+    const traversalPayload = createLoanSchema.safeParse({
+      ...validPayload,
+      imageData: "/api/objects/../../etc/passwd",
+    });
+    expect(traversalPayload.success).toBe(false);
+  });
+
   it("rejects negative resale prices", () => {
     const badPrice = moveToStoreSchema.safeParse({
       itemId: 1,

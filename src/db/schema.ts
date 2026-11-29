@@ -1,4 +1,5 @@
 import {
+  customType,
   index,
   integer,
   pgEnum,
@@ -7,6 +8,28 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+
+/**
+ * Cross-driver PostgreSQL BYTEA column supporting both node-postgres (Buffer)
+ * and Neon HTTP (hex string prefixed with \x or raw Buffer).
+ */
+const bytea = customType<{ data: Buffer; driverData: Buffer | string }>({
+  dataType() {
+    return "bytea";
+  },
+  toDriver(value: Buffer): Buffer {
+    return value;
+  },
+  fromDriver(value: Buffer | string): Buffer {
+    if (Buffer.isBuffer(value)) {
+      return value;
+    }
+    if (typeof value === "string" && value.startsWith("\\x")) {
+      return Buffer.from(value.slice(2), "hex");
+    }
+    return Buffer.from(value, "base64");
+  },
+});
 
 export const itemStatusEnum = pgEnum("item_status", [
   "ACTIVE",
@@ -49,7 +72,23 @@ export const items = pgTable(
   ]
 );
 
+/**
+ * PostgreSQL-backed binary object store for local development & zero-dependency deploys.
+ * Production deployments can switch OBJECT_STORE_PROVIDER=s3 to use Neon Object Storage.
+ */
+export const storedObjects = pgTable("stored_objects", {
+  key: text("key").primaryKey(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 export type ItemRecord = typeof items.$inferSelect;
 export type NewItemRecord = typeof items.$inferInsert;
 export type ItemStatus = (typeof itemStatusEnum.enumValues)[number];
 export type PlanType = (typeof planTypeEnum.enumValues)[number];
+export type StoredObjectRecord = typeof storedObjects.$inferSelect;
+export type NewStoredObjectRecord = typeof storedObjects.$inferInsert;

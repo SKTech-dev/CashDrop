@@ -384,7 +384,7 @@ export function LoanManager({
                                 size="xs"
                                 variant="ghost"
                                 title="Download Receipt PDF"
-                                onClick={() => generateCollateralReceiptPdf(loan)}
+                                onClick={() => void generateCollateralReceiptPdf(loan)}
                               >
                                 <FileDown className="size-3.5" />
                               </Button>

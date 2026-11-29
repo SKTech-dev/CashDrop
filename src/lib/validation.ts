@@ -9,6 +9,8 @@ export const MAX_IMAGE_DATA_LENGTH = 450_000;
 
 const DATA_IMAGE_REGEX =
   /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+const OBJECT_STORE_URL_REGEX =
+  /^\/api\/objects\/[a-f0-9-]{36}\.(jpg|png|webp)$/;
 const HTTPS_IMAGE_REGEX = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const SL_WHATSAPP_REGEX = /^947\d{8}$/;
 const STUDENT_ID_REGEX = /^[A-Za-z0-9/_-]+$/;
@@ -32,6 +34,9 @@ export const imageDataSchema = z
       }
       if (DATA_IMAGE_REGEX.test(val)) {
         return val.length <= MAX_IMAGE_DATA_LENGTH;
+      }
+      if (OBJECT_STORE_URL_REGEX.test(val)) {
+        return true;
       }
       if (HTTPS_IMAGE_REGEX.test(val)) {
         return val.length <= 2048;

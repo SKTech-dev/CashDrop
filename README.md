@@ -44,11 +44,16 @@ npx shadcn@latest add button card input label textarea select slider separator b
 npm install
 ```
 
-### 2. Configure Neon Serverless PostgreSQL
-1. Create a free project at [neon.tech](https://neon.tech).
-2. Copy both connection strings from the Neon dashboard:
-   - **Pooled connection string** -> `DATABASE_URL` (used at runtime by `@neondatabase/serverless`)
-   - **Direct (unpooled) connection string** -> `DIRECT_URL` (used by `drizzle-kit` for schema migrations)
+### 2. Configure PostgreSQL (Local Postgres or Neon Serverless) & Object Storage
+The database layer (`src/db/index.ts`) auto-detects **Local PostgreSQL** (`pg` / `node-postgres`) vs **Neon Serverless PostgreSQL** (`@neondatabase/serverless`) from `DATABASE_URL` (or explicit `DATABASE_DRIVER="pg" | "neon"`).
+
+- **Local PostgreSQL + Built-in Object Store:**
+  1. Create a local database (e.g. `campus_pawn`) on PostgreSQL `localhost:5432`.
+  2. Set `DATABASE_URL` and `DIRECT_URL` in `.env` to `postgresql://postgres:<password>@localhost:5432/campus_pawn`.
+  3. Keep `OBJECT_STORE_PROVIDER="postgres"` to store compressed collateral photos in the `stored_objects` table and serve them via `/api/objects/[key]` (with automatic privacy gating: public for `FOR_SALE` items, admin-only for `ACTIVE` loans).
+- **Production Hosting on Neon + Neon Object Storage:**
+  1. Create a project at [neon.tech](https://neon.tech) and copy the **Pooled** (`DATABASE_URL`) and **Direct** (`DIRECT_URL`) connection strings.
+  2. To use **Neon Object Storage** (S3-compatible), set `OBJECT_STORE_PROVIDER="s3"` along with `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (and optional `S3_PUBLIC_BASE_URL`).
 
 ### 3. Generate Admin Password Hash & Environment File
 Copy `.env.example` to `.env`:

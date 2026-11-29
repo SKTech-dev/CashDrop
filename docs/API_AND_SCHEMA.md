@@ -2,7 +2,7 @@
 
 ## 1. PostgreSQL Schema (`src/db/schema.ts`)
 
-Single-table design (`items`) with PostgreSQL enums and composite indexes for low-latency dashboard queries.
+Two-table design (`items` + `stored_objects`) with PostgreSQL enums, composite indexes, and a privacy-gated binary object store that seamlessly switches to Neon Object Storage (`OBJECT_STORE_PROVIDER="s3"`) in production.
 
 ### Enums
 - `item_status`: `'ACTIVE' | 'REPAID' | 'FOR_SALE' | 'SOLD'`
@@ -34,9 +34,18 @@ Single-table design (`items`) with PostgreSQL enums and composite indexes for lo
 - `items_due_date_idx` on `(due_date)`
 - `items_status_due_date_idx` on `(status, due_date)`
 
+### Table: `stored_objects`
+| Column | SQL Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `key` | `text` | `PRIMARY KEY` | `<uuid>.(jpg\|png\|webp)` object key |
+| `content_type` | `text` | `NOT NULL` | `image/jpeg`, `image/png`, or `image/webp` |
+| `size_bytes` | `integer` | `NOT NULL` | Binary payload size (`<= 350KB`) |
+| `data` | `bytea` | `NOT NULL` | Raw binary image bytes (when `OBJECT_STORE_PROVIDER="postgres"`) |
+| `created_at` | `timestamptz` | `NOT NULL DEFAULT now()` | Upload timestamp |
+
 ---
 
-## 2. Server Actions Contract (`src/actions/*`)
+## 2. Server Actions & Object Route (`src/actions/*`, `src/app/api/objects/[key]`)
 
 | Action | File | Auth Required | Input Schema | State Transition |
 | :--- | :--- | :--- | :--- | :--- |

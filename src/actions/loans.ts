@@ -6,6 +6,7 @@ import { getDb, isDatabaseConfigured } from "@/db";
 import { serializeAdminItem, type AdminItemDTO } from "@/db/queries";
 import { items } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth";
+import { uploadCollateralImageFromDataUrl } from "@/lib/object-store";
 import {
   calculateCapitalPoolMetrics,
   calculateLoanExtension,
@@ -89,6 +90,10 @@ export async function createLoanAction(
       };
     }
 
+    const storedImageUrl = input.imageData.startsWith("data:image/")
+      ? (await uploadCollateralImageFromDataUrl(input.imageData)).url
+      : input.imageData;
+
     const now = new Date();
     const dueDate = new Date(now.getTime() + input.days * 86_400_000);
 
@@ -98,7 +103,7 @@ export async function createLoanAction(
         status: "ACTIVE",
         itemName: input.itemName,
         conditionNotes: input.conditionNotes,
-        imageData: input.imageData,
+        imageData: storedImageUrl,
         estimatedValue: input.estimatedValue,
         planType: input.planType,
         days: input.days,

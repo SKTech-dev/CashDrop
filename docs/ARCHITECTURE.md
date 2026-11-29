@@ -20,10 +20,13 @@ flowchart TD
 
     AdminPage -->|"Create / Repay / Extend / Default / Sold"| ServerActions["Server Actions (src/actions/loans.ts)"]
     ServerActions -->|"Verify JWT + Zod Validation"| PricingEngine["Pure Pricing Engine (src/lib/pricing.ts)"]
+    ServerActions -->|"Upload JPEG (OBJECT_STORE_PROVIDER)"| ObjectStore["Object Store (src/lib/object-store.ts)"]
+    ObjectStore -->|"postgres: stored_objects / s3: Neon Object Storage"| MediaRoute["Privacy-Gated Route (/api/objects/[key])"]
     PricingEngine -->|"Enforce Capital Pool Guardrail"| DrizzleORM["Drizzle ORM + server-only (src/db/index.ts)"]
 
-    PublicQueries -->|"Pooled HTTPS Connection"| NeonDB[("Neon Serverless PostgreSQL")]
-    DrizzleORM -->|"Pooled HTTPS Connection"| NeonDB
+    PublicQueries -->|"pg (Local) or Neon HTTP"| NeonDB[("PostgreSQL / Neon Serverless")]
+    DrizzleORM -->|"pg (Local) or Neon HTTP"| NeonDB
+    MediaRoute -->|"FOR_SALE public / ACTIVE admin-only"| NeonDB
     DrizzleKit["Drizzle Kit CLI (DIRECT_URL)"] -->|"SQL Migrations"| NeonDB
 
     AdminPage -->|"Client Image Compression (<=300KB JPEG)"| PdfGen["jsPDF Receipt & Addendum Generator"]

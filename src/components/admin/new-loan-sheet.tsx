@@ -182,7 +182,7 @@ export function NewLoanSheet({
       setCreatedLoan(loan);
 
       try {
-        generateCollateralReceiptPdf(loan);
+        await generateCollateralReceiptPdf(loan);
       } catch {
         toast.warning("Loan saved, but PDF download failed. Use re-download button.");
       }
@@ -259,7 +259,7 @@ export function NewLoanSheet({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => generateCollateralReceiptPdf(createdLoan)}
+                onClick={() => void generateCollateralReceiptPdf(createdLoan)}
               >
                 <FileDown className="size-4" />
                 Re-download Receipt PDF

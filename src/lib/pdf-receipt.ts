@@ -45,7 +45,51 @@ function detectImageFormat(dataUrl: string): "JPEG" | "PNG" | "WEBP" | null {
   return null;
 }
 
-export function generateCollateralReceiptPdf(loan: AdminItemDTO): void {
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Failed to read image blob."));
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read image blob."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function resolveImageForPdf(imageUrl: string): Promise<{
+  dataUrl: string;
+  format: "JPEG" | "PNG" | "WEBP";
+} | null> {
+  const directFormat = detectImageFormat(imageUrl);
+  if (directFormat) {
+    return { dataUrl: imageUrl, format: directFormat };
+  }
+
+  if (imageUrl.startsWith("/api/objects/") || imageUrl.startsWith("https://")) {
+    try {
+      const response = await fetch(imageUrl, { credentials: "same-origin" });
+      if (!response.ok) {
+        return null;
+      }
+      const blob = await response.blob();
+      const dataUrl = await blobToDataUrl(blob);
+      const format = detectImageFormat(dataUrl);
+      return format ? { dataUrl, format } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+export async function generateCollateralReceiptPdf(
+  loan: AdminItemDTO
+): Promise<void> {
   const doc = new jsPDF({
     orientation: "portrait",
     unit: "mm",
@@ -112,8 +156,8 @@ export function generateCollateralReceiptPdf(loan: AdminItemDTO): void {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
 
-  const imgFormat = detectImageFormat(loan.imageData);
-  const textMaxWidth = imgFormat ? halfWidth - 38 : halfWidth - 8;
+  const resolvedImage = await resolveImageForPdf(loan.imageData);
+  const textMaxWidth = resolvedImage ? halfWidth - 38 : halfWidth - 8;
   doc.text(`Item: ${loan.itemName}`, rightX + 4, y + 15, {
     maxWidth: textMaxWidth,
   });
@@ -122,9 +166,16 @@ export function generateCollateralReceiptPdf(loan: AdminItemDTO): void {
     maxWidth: textMaxWidth,
   });
 
-  if (imgFormat) {
+  if (resolvedImage) {
     try {
-      doc.addImage(loan.imageData, imgFormat, rightX + halfWidth - 32, y + 11, 28, 28);
+      doc.addImage(
+        resolvedImage.dataUrl,
+        resolvedImage.format,
+        rightX + halfWidth - 32,
+        y + 11,
+        28,
+        28
+      );
     } catch {
       // Ignore malformed image data in PDF renderer while keeping receipt valid
     }
