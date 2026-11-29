@@ -12,17 +12,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { PublicSiteConfig } from "@/lib/config";
 import { buildWhatsAppUrl, formatLkr } from "@/lib/pricing";
 
 interface ThriftStoreGridProps {
   items: PublicStoreItem[];
-  adminWhatsapp: string;
+  config: PublicSiteConfig;
   dbConfigured: boolean;
 }
 
 export function ThriftStoreGrid({
   items,
-  adminWhatsapp,
+  config,
   dbConfigured,
 }: ThriftStoreGridProps) {
   return (
@@ -31,14 +32,14 @@ export function ThriftStoreGrid({
         <div className="space-y-1">
           <Badge variant="outline" className="gap-1.5 font-medium">
             <ShoppingBag className="size-3.5 text-indigo-600" />
-            Verified Campus Thrift Drop
+            Verified {config.universityShortName} Thrift Drop
           </Badge>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Campus Thrift Store
+            {config.universityShortName} Thrift Store
           </h2>
           <p className="text-sm text-slate-600">
-            Unredeemed student gear inspected and priced below market value.
-            Reserve directly via WhatsApp.
+            Unredeemed {config.universityName} student gear inspected and priced
+            below market value. Reserve directly via WhatsApp.
           </p>
         </div>
         <Badge variant="secondary" className="w-fit font-mono text-xs">
@@ -76,8 +77,8 @@ export function ThriftStoreGrid({
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const buyHref = buildWhatsAppUrl(
-              adminWhatsapp,
-              `Hi! I'd like to buy item ${item.loanCode} (${item.itemName}) listed on the Campus Thrift Store for ${formatLkr(item.resalePrice)}. Is it still available?`
+              config.adminWhatsapp,
+              `Hi ${config.brandName}! I'd like to buy item ${item.loanCode} (${item.itemName}) listed on the ${config.universityShortName} Thrift Store for ${formatLkr(item.resalePrice)}. Is it still available?`
             );
 
             return (
@@ -124,19 +125,26 @@ export function ThriftStoreGrid({
                 </CardContent>
 
                 <CardFooter className="border-t bg-slate-50/60 py-3">
-                  <Button
-                    asChild
-                    className="w-full bg-slate-900 text-white hover:bg-slate-800"
-                  >
-                    <a
-                      href={buyHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                  {config.adminWhatsapp ? (
+                    <Button
+                      asChild
+                      className="w-full bg-slate-900 text-white hover:bg-slate-800"
                     >
+                      <a
+                        href={buyHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle className="size-4" />
+                        Buy on WhatsApp
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button className="w-full" disabled>
                       <MessageCircle className="size-4" />
-                      Buy on WhatsApp
-                    </a>
-                  </Button>
+                      WhatsApp Not Configured
+                    </Button>
+                  )}
                 </CardFooter>
               </Card>
             );

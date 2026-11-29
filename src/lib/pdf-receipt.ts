@@ -3,10 +3,12 @@
 import { jsPDF } from "jspdf";
 import type { ExtensionSummary } from "@/actions/loans";
 import type { AdminItemDTO } from "@/db/queries";
+import { getPublicSiteConfig } from "@/lib/config";
 import { formatLkr } from "@/lib/pricing";
 
-const BRAND_NAME =
-  process.env.NEXT_PUBLIC_BRAND_NAME || "Campus Vault & Thrift";
+const _pdfCfg = getPublicSiteConfig();
+const BRAND_NAME = _pdfCfg.brandName;
+const STORE_NAME = `${_pdfCfg.universityShortName} Thrift Store`;
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-LK", {
@@ -230,7 +232,7 @@ export async function generateCollateralReceiptPdf(
   const clauseText =
     `1. Fixed Agreed Payback: Early repayment prior to ${formatDateOnly(loan.dueDate)} requires the full agreed repayment amount of ${formatLkr(loan.repaymentDue)} (no partial-day fee rebates).\n` +
     `2. Extensions: Any extension must be requested via WhatsApp before the due date and requires an updated written addendum.\n` +
-    `3. Default & Ownership Transfer: Failure to repay ${formatLkr(loan.repaymentDue)} in full on or before ${formatDateOnly(loan.dueDate)} automatically forfeits buy-back rights and transfers full ownership of "${loan.itemName}" to ${BRAND_NAME} for public Campus Thrift Store resale.`;
+    `3. Default & Ownership Transfer: Failure to repay ${formatLkr(loan.repaymentDue)} in full on or before ${formatDateOnly(loan.dueDate)} automatically forfeits buy-back rights and transfers full ownership of "${loan.itemName}" to ${BRAND_NAME} for public ${STORE_NAME} resale.`;
   doc.text(clauseText, margin + 4, y + 14, {
     maxWidth: contentWidth - 8,
     lineHeightFactor: 1.4,
@@ -317,7 +319,7 @@ export function generateExtensionAddendumPdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.text(
-    `All terms of the original collateral receipt remain in force. Failure to repay the updated sum of ${formatLkr(summary.newRepaymentDue)} on or before ${formatDateOnly(summary.newDueDate)} transfers ownership of "${loan.itemName}" to ${BRAND_NAME} for Campus Thrift Store sale.`,
+    `All terms of the original collateral receipt remain in force. Failure to repay the updated sum of ${formatLkr(summary.newRepaymentDue)} on or before ${formatDateOnly(summary.newDueDate)} transfers ownership of "${loan.itemName}" to ${BRAND_NAME} for ${STORE_NAME} sale.`,
     margin + 4,
     y + 14,
     { maxWidth: contentWidth - 8, lineHeightFactor: 1.4 }

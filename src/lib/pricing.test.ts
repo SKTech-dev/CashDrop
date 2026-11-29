@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatPhoneDisplay, getPublicSiteConfig } from "./config";
 import {
   calculateCapitalPoolMetrics,
   calculateLoanExtension,
@@ -220,5 +221,20 @@ describe("Zod Validation Guards", () => {
       resalePrice: -50,
     });
     expect(badPrice.success).toBe(false);
+  });
+});
+
+describe("Public Config & Contact Formatting", () => {
+  it("formats Sri Lankan WhatsApp numbers cleanly", () => {
+    expect(formatPhoneDisplay("94771234567")).toBe("+94 77 123 4567");
+    expect(formatPhoneDisplay("")).toBe("Not configured");
+  });
+
+  it("provides University of Moratuwa and CashDrop defaults", () => {
+    const cfg = getPublicSiteConfig();
+    expect(cfg.universityName).toBeTruthy();
+    expect(cfg.brandName).toBeTruthy();
+    expect(cfg.minAssetValueLkr).toBeGreaterThanOrEqual(100);
+    expect(cfg.maxLoanDays).toBeGreaterThanOrEqual(cfg.minLoanDays);
   });
 });

@@ -22,32 +22,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
+import { formatPhoneDisplay, type PublicSiteConfig } from "@/lib/config";
 import {
   buildWhatsAppUrl,
   calculatePlanA,
   calculatePlanB,
   formatLkr,
-  MAX_LOAN_DAYS,
-  MIN_ASSET_VALUE_LKR,
-  MIN_LOAN_DAYS,
   type LoanPlanType,
 } from "@/lib/pricing";
 
 interface LoanCalculatorProps {
-  adminWhatsapp: string;
+  config: PublicSiteConfig;
 }
 
-const VALUE_PRESETS = [3000, 5000, 10000, 18000];
-
-export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
-  const [rawValue, setRawValue] = useState<string>("8000");
-  const [days, setDays] = useState<number>(10);
+export function LoanCalculator({ config }: LoanCalculatorProps) {
+  const defaultPreset = String(
+    config.valuePresets[1] ?? config.valuePresets[0] ?? 8000
+  );
+  const [rawValue, setRawValue] = useState<string>(defaultPreset);
+  const [days, setDays] = useState<number>(
+    Math.min(config.maxLoanDays, Math.max(config.minLoanDays, config.sampleDays))
+  );
   const [selectedPlan, setSelectedPlan] = useState<LoanPlanType>("PLAN_A");
 
   const parsedValue = Number.parseInt(rawValue, 10);
   const isValidValue =
-    Number.isFinite(parsedValue) && parsedValue >= MIN_ASSET_VALUE_LKR;
-  const effectiveValue = isValidValue ? parsedValue : MIN_ASSET_VALUE_LKR;
+    Number.isFinite(parsedValue) && parsedValue >= config.minAssetValueLkr;
+  const effectiveValue = isValidValue ? parsedValue : config.minAssetValueLkr;
 
   const planA = useMemo(
     () => calculatePlanA(effectiveValue, days),
@@ -64,9 +65,11 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
       ? "Plan A — Max Cash Today"
       : "Plan B — Easy Flat Payback";
 
+  const formattedWhatsapp = formatPhoneDisplay(config.adminWhatsapp);
+
   const whatsAppHref = useMemo(() => {
     const message = [
-      `Hi! I'd like to request a campus micro-pawn loan quote:`,
+      `Hi ${config.brandName}! I'm a ${config.universityName} student requesting a collateral loan quote:`,
       `• Selected Plan: ${activePlanTitle}`,
       `• Estimated Asset Value: ${formatLkr(effectiveValue)}`,
       `• Duration: ${days} day(s)`,
@@ -75,8 +78,16 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
       ``,
       `Item details: [Write item name & condition here]`,
     ].join("\n");
-    return buildWhatsAppUrl(adminWhatsapp, message);
-  }, [activeOffer, activePlanTitle, adminWhatsapp, days, effectiveValue]);
+    return buildWhatsAppUrl(config.adminWhatsapp, message);
+  }, [
+    activeOffer,
+    activePlanTitle,
+    config.adminWhatsapp,
+    config.brandName,
+    config.universityName,
+    days,
+    effectiveValue,
+  ]);
 
   return (
     <section id="calculator" className="scroll-mt-24 space-y-6">
@@ -87,7 +98,7 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
               Instant Dual-Plan Estimator
             </Badge>
             <span className="text-xs font-medium text-muted-foreground">
-              No credit check · Same-day campus handoff
+              Exclusively for {config.universityShortName} · Same-day handoff
             </span>
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">
@@ -95,7 +106,8 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
           </CardTitle>
           <CardDescription className="text-sm text-slate-600">
             Enter your gadget, textbook, calculator, or gear&apos;s second-hand
-            resale value and pick a payback window from 1 to 30 days.
+            resale value and pick a payback window from {config.minLoanDays} to{" "}
+            {config.maxLoanDays} days.
           </CardDescription>
         </CardHeader>
 
@@ -111,13 +123,13 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
                   Estimated Second-Hand Value (LKR)
                 </Label>
                 <Badge variant="outline" className="font-mono text-xs">
-                  Min LKR {MIN_ASSET_VALUE_LKR}
+                  Min {formatLkr(config.minAssetValueLkr)}
                 </Badge>
               </div>
               <Input
                 id="asset-value-input"
                 type="number"
-                min={MIN_ASSET_VALUE_LKR}
+                min={config.minAssetValueLkr}
                 step={100}
                 value={rawValue}
                 onChange={(e) => setRawValue(e.target.value)}
@@ -126,12 +138,13 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
               />
               {!isValidValue && (
                 <p className="text-xs font-medium text-destructive">
-                  Enter at least LKR {MIN_ASSET_VALUE_LKR} to calculate an
-                  offer (previewing minimum LKR {MIN_ASSET_VALUE_LKR}).
+                  Enter at least {formatLkr(config.minAssetValueLkr)} to
+                  calculate an offer (previewing minimum{" "}
+                  {formatLkr(config.minAssetValueLkr)}).
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                {VALUE_PRESETS.map((preset) => (
+                {config.valuePresets.map((preset) => (
                   <Button
                     key={preset}
                     type="button"
@@ -165,8 +178,8 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
               <div className="pt-3 pb-1">
                 <Slider
                   id="loan-days-slider"
-                  min={MIN_LOAN_DAYS}
-                  max={MAX_LOAN_DAYS}
+                  min={config.minLoanDays}
+                  max={config.maxLoanDays}
                   step={1}
                   value={[days]}
                   onValueChange={(vals) => {
@@ -177,10 +190,10 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
                 />
               </div>
               <div className="flex justify-between text-xs text-muted-foreground">
-                <span>1 day</span>
+                <span>{config.minLoanDays} day</span>
                 <span>7 days (Tier 1)</span>
                 <span>14 days (Tier 2)</span>
-                <span>30 days</span>
+                <span>{config.maxLoanDays} days</span>
               </div>
             </div>
           </div>
@@ -221,7 +234,8 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
                     Plan A
                   </Badge>
                   <Badge variant="outline" className="font-mono text-xs">
-                    55% LTV · {(planA.dailyRate * 100).toFixed(1)}%/day
+                    {Math.round(config.planALtv * 100)}% LTV ·{" "}
+                    {(planA.dailyRate * 100).toFixed(1)}%/day
                   </Badge>
                 </div>
                 <CardTitle className="flex items-center justify-between pt-1 text-lg font-bold">
@@ -231,7 +245,8 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
                   )}
                 </CardTitle>
                 <CardDescription>
-                  Fixed 55% payout upfront with tiered daily service rates.
+                  Fixed {Math.round(config.planALtv * 100)}% payout upfront with
+                  tiered daily service rates.
                 </CardDescription>
               </CardHeader>
 
@@ -297,7 +312,8 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
                     Plan B
                   </Badge>
                   <Badge variant="outline" className="font-mono text-xs">
-                    {Math.round(planB.ltvRatio * 1000) / 10}% LTV · 1.0%/day
+                    {Math.round(planB.ltvRatio * 1000) / 10}% LTV ·{" "}
+                    {(config.planBDailyRate * 100).toFixed(1)}%/day
                   </Badge>
                 </div>
                 <CardTitle className="flex items-center justify-between pt-1 text-lg font-bold">
@@ -307,8 +323,8 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
                   )}
                 </CardTitle>
                 <CardDescription>
-                  Time-adjusted LTV (up to 59.5% short-term) at a flat 1% daily
-                  fee.
+                  Time-adjusted LTV at a flat{" "}
+                  {(config.planBDailyRate * 100).toFixed(1)}% daily fee.
                 </CardDescription>
               </CardHeader>
 
@@ -358,24 +374,35 @@ export function LoanCalculator({ adminWhatsapp }: LoanCalculatorProps) {
               <span className="font-mono font-semibold text-slate-800">
                 {formatLkr(activeOffer.repaymentDue)}
               </span>{" "}
-              within {days} day(s) · Min fee LKR 80 applies.
+              within {days} day(s) · Min fee {formatLkr(config.minFeeLkr)} ·
+              WhatsApp:{" "}
+              <span className="font-mono font-medium text-slate-800">
+                {formattedWhatsapp}
+              </span>
             </p>
           </div>
 
-          <Button
-            asChild
-            size="lg"
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
-          >
-            <a
-              href={whatsAppHref}
-              target="_blank"
-              rel="noopener noreferrer"
+          {config.adminWhatsapp ? (
+            <Button
+              asChild
+              size="lg"
+              className="bg-emerald-600 text-white hover:bg-emerald-700"
             >
+              <a
+                href={whatsAppHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="size-4" />
+                Request via WhatsApp
+              </a>
+            </Button>
+          ) : (
+            <Button size="lg" disabled>
               <MessageCircle className="size-4" />
-              Request via WhatsApp
-            </a>
-          </Button>
+              WhatsApp Not Configured
+            </Button>
+          )}
         </CardFooter>
       </Card>
     </section>
