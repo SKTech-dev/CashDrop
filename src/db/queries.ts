@@ -19,6 +19,7 @@ export interface PublicStoreItem {
   itemName: string;
   conditionNotes: string;
   imageData: string;
+  images: string[];
   resalePrice: number;
 }
 
@@ -29,6 +30,7 @@ export interface AdminItemDTO {
   itemName: string;
   conditionNotes: string;
   imageData: string;
+  images: string[];
   estimatedValue: number;
   planType: LoanPlanType;
   days: number;
@@ -54,6 +56,10 @@ export interface AdminDashboardData {
 export function serializeAdminItem(
   row: typeof items.$inferSelect
 ): AdminItemDTO {
+  const images =
+    row.galleryImages && row.galleryImages.length > 0
+      ? row.galleryImages
+      : [row.imageData];
   return {
     id: row.id,
     loanCode: formatLoanId(row.id),
@@ -61,6 +67,7 @@ export function serializeAdminItem(
     itemName: row.itemName,
     conditionNotes: row.conditionNotes,
     imageData: row.imageData,
+    images,
     estimatedValue: row.estimatedValue,
     planType: row.planType,
     days: row.days,
@@ -96,6 +103,7 @@ export async function getPublicForSaleItems(): Promise<{
         itemName: items.itemName,
         conditionNotes: items.conditionNotes,
         imageData: items.imageData,
+        galleryImages: items.galleryImages,
         resalePrice: items.resalePrice,
       })
       .from(items)
@@ -106,14 +114,21 @@ export async function getPublicForSaleItems(): Promise<{
       dbConfigured: true,
       items: rows
         .filter((row) => row.resalePrice !== null && row.resalePrice > 0)
-        .map((row) => ({
-          id: row.id,
-          loanCode: formatLoanId(row.id),
-          itemName: row.itemName,
-          conditionNotes: row.conditionNotes,
-          imageData: row.imageData,
-          resalePrice: row.resalePrice ?? 0,
-        })),
+        .map((row) => {
+          const images =
+            row.galleryImages && row.galleryImages.length > 0
+              ? row.galleryImages
+              : [row.imageData];
+          return {
+            id: row.id,
+            loanCode: formatLoanId(row.id),
+            itemName: row.itemName,
+            conditionNotes: row.conditionNotes,
+            imageData: row.imageData,
+            images,
+            resalePrice: row.resalePrice ?? 0,
+          };
+        }),
     };
   } catch (err) {
     console.error("Failed to load public thrift items:", err);

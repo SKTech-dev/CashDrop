@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Lock, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { loginAction } from "@/actions/auth";
+import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,10 +50,13 @@ export function LoginForm({ nextPath }: LoginFormProps) {
     <Card className="w-full max-w-md border-slate-200/80 shadow-lg">
       <CardHeader className="space-y-2 pb-4">
         <div className="flex items-center justify-between">
-          <Badge variant="secondary" className="gap-1.5 font-medium">
-            <ShieldCheck className="size-3.5 text-emerald-600" />
-            Single-Admin Vault
-          </Badge>
+          <div className="flex items-center gap-2">
+            <CashDropLogo className="size-8 shrink-0" />
+            <Badge variant="secondary" className="gap-1.5 font-medium">
+              <ShieldCheck className="size-3.5 text-emerald-600" />
+              Single-Admin Vault
+            </Badge>
+          </div>
           <Button variant="ghost" size="sm" asChild>
             <Link href="/">
               <ArrowLeft className="size-3.5" />

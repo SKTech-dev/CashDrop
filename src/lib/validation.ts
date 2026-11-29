@@ -6,6 +6,7 @@ import {
 } from "./pricing";
 
 export const MAX_IMAGE_DATA_LENGTH = 450_000;
+export const MAX_LOAN_IMAGES = 4;
 
 const DATA_IMAGE_REGEX =
   /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
@@ -49,56 +50,66 @@ export const imageDataSchema = z
     }
   );
 
-export const createLoanSchema = z.object({
-  estimatedValue: z.coerce
-    .number()
-    .int("Estimated value must be a whole LKR amount.")
-    .min(
-      MIN_ASSET_VALUE_LKR,
-      `Estimated value must be at least LKR ${MIN_ASSET_VALUE_LKR}.`
-    )
-    .max(1_000_000, "Estimated value exceeds single-item limit."),
-  days: z.coerce
-    .number()
-    .int("Days must be a whole number.")
-    .min(MIN_LOAN_DAYS, `Minimum duration is ${MIN_LOAN_DAYS} day.`)
-    .max(MAX_LOAN_DAYS, `Maximum duration is ${MAX_LOAN_DAYS} days.`),
-  planType: z.enum(["PLAN_A", "PLAN_B"], {
-    message: "Select either PLAN_A or PLAN_B.",
-  }),
-  itemName: z
-    .string()
-    .trim()
-    .min(2, "Item name must be at least 2 characters.")
-    .max(120, "Item name cannot exceed 120 characters."),
-  conditionNotes: z
-    .string()
-    .trim()
-    .min(3, "Include condition notes or serial number.")
-    .max(600, "Condition notes cannot exceed 600 characters."),
-  imageData: imageDataSchema,
-  customerName: z
-    .string()
-    .trim()
-    .min(2, "Borrower full name is required.")
-    .max(120, "Borrower name cannot exceed 120 characters."),
-  studentId: z
-    .string()
-    .trim()
-    .min(3, "University Student ID must be at least 3 characters.")
-    .max(40, "Student ID cannot exceed 40 characters.")
-    .regex(
-      STUDENT_ID_REGEX,
-      "Student ID may only contain letters, numbers, '/', '-', and '_'."
-    ),
-  whatsappNumber: z
-    .string()
-    .trim()
-    .regex(
-      SL_WHATSAPP_REGEX,
-      "WhatsApp number must match 947XXXXXXXX (11 digits)."
-    ),
-});
+export const createLoanSchema = z
+  .object({
+    estimatedValue: z.coerce
+      .number()
+      .int("Estimated value must be a whole LKR amount.")
+      .min(
+        MIN_ASSET_VALUE_LKR,
+        `Estimated value must be at least LKR ${MIN_ASSET_VALUE_LKR}.`
+      )
+      .max(1_000_000, "Estimated value exceeds single-item limit."),
+    days: z.coerce
+      .number()
+      .int("Days must be a whole number.")
+      .min(MIN_LOAN_DAYS, `Minimum duration is ${MIN_LOAN_DAYS} day.`)
+      .max(MAX_LOAN_DAYS, `Maximum duration is ${MAX_LOAN_DAYS} days.`),
+    planType: z.enum(["PLAN_A", "PLAN_B"], {
+      message: "Select either PLAN_A or PLAN_B.",
+    }),
+    itemName: z
+      .string()
+      .trim()
+      .min(2, "Item name must be at least 2 characters.")
+      .max(120, "Item name cannot exceed 120 characters."),
+    conditionNotes: z
+      .string()
+      .trim()
+      .min(3, "Include condition notes or serial number.")
+      .max(600, "Condition notes cannot exceed 600 characters."),
+    imageData: imageDataSchema.optional(),
+    images: z
+      .array(imageDataSchema)
+      .min(1, "Upload at least 1 item photo.")
+      .max(MAX_LOAN_IMAGES, `Maximum ${MAX_LOAN_IMAGES} photos allowed per item.`)
+      .optional(),
+    customerName: z
+      .string()
+      .trim()
+      .min(2, "Borrower full name is required.")
+      .max(120, "Borrower name cannot exceed 120 characters."),
+    studentId: z
+      .string()
+      .trim()
+      .min(3, "University Student ID must be at least 3 characters.")
+      .max(40, "Student ID cannot exceed 40 characters.")
+      .regex(
+        STUDENT_ID_REGEX,
+        "Student ID may only contain letters, numbers, '/', '-', and '_'."
+      ),
+    whatsappNumber: z
+      .string()
+      .trim()
+      .regex(
+        SL_WHATSAPP_REGEX,
+        "WhatsApp number must match 947XXXXXXXX (11 digits)."
+      ),
+  })
+  .refine((data) => Boolean((data.images && data.images.length > 0) || data.imageData), {
+    message: "Upload at least 1 item photo.",
+    path: ["images"],
+  });
 
 export const itemIdSchema = z.object({
   itemId: z.coerce.number().int().positive("Invalid item ID."),

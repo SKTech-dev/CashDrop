@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { items } from "@/db/schema";
@@ -23,7 +23,12 @@ export async function GET(
   const [itemRow] = await db
     .select({ status: items.status })
     .from(items)
-    .where(eq(items.imageData, objectUrl));
+    .where(
+      or(
+        eq(items.imageData, objectUrl),
+        sql`${objectUrl} = ANY(${items.galleryImages})`
+      )
+    );
 
   if (!itemRow) {
     return new NextResponse("Not Found", { status: 404 });

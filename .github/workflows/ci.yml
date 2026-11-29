@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - development
+  push:
+    branches:
+      - main
+      - development
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Test, Typecheck & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:run
+
+      - name: Run TypeScript typecheck
+        run: node ./node_modules/typescript/bin/tsc --noEmit
+
+      - name: Verify Next.js production build
+        env:
+          NEXT_PUBLIC_BRAND_NAME: CashDrop
+          NEXT_PUBLIC_UNIVERSITY_NAME: University of Moratuwa
+          NEXT_PUBLIC_UNIVERSITY_SHORT_NAME: UoM
+          NEXT_PUBLIC_INITIAL_POOL_LKR: "20000"
+        run: npm run build

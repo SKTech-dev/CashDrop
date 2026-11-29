@@ -90,9 +90,24 @@ export async function createLoanAction(
       };
     }
 
-    const storedImageUrl = input.imageData.startsWith("data:image/")
-      ? (await uploadCollateralImageFromDataUrl(input.imageData)).url
-      : input.imageData;
+    const rawImages =
+      input.images && input.images.length > 0
+        ? input.images
+        : input.imageData
+          ? [input.imageData]
+          : [];
+
+    if (rawImages.length === 0) {
+      return { ok: false, error: "At least 1 collateral photo is required." };
+    }
+
+    const storedUrls = await Promise.all(
+      rawImages.map(async (img) =>
+        img.startsWith("data:image/")
+          ? (await uploadCollateralImageFromDataUrl(img)).url
+          : img
+      )
+    );
 
     const now = new Date();
     const dueDate = new Date(now.getTime() + input.days * 86_400_000);
@@ -103,7 +118,8 @@ export async function createLoanAction(
         status: "ACTIVE",
         itemName: input.itemName,
         conditionNotes: input.conditionNotes,
-        imageData: storedImageUrl,
+        imageData: storedUrls[0],
+        galleryImages: storedUrls,
         estimatedValue: input.estimatedValue,
         planType: input.planType,
         days: input.days,

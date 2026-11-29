@@ -5,17 +5,18 @@ import {
   ExternalLink,
   LogOut,
   ShieldCheck,
-  Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { CapitalPoolBar } from "@/components/admin/capital-pool-bar";
 import { LoanManager } from "@/components/admin/loan-manager";
 import { NewLoanSheet } from "@/components/admin/new-loan-sheet";
+import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getAdminDashboardData } from "@/db/queries";
 import { getAdminSession } from "@/lib/auth";
+import { getPublicSiteConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +29,8 @@ export default async function AdminDashboardPage() {
   const { dbConfigured, metrics, activeLoans, forSaleItems, historyItems } =
     await getAdminDashboardData();
 
-  const brandName =
-    process.env.NEXT_PUBLIC_BRAND_NAME || "Campus Vault & Thrift";
+  const config = getPublicSiteConfig();
+  const brandName = config.brandName;
 
   return (
     <div className="min-h-screen bg-slate-50/70">
@@ -37,9 +38,7 @@ export default async function AdminDashboardPage() {
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Wallet className="size-4" />
-            </div>
+            <CashDropLogo className="size-9 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm font-bold tracking-tight text-slate-900">

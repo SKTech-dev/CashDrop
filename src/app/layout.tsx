@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { getPublicSiteConfig } from "@/lib/config";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -15,14 +16,13 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const brandName =
-  process.env.NEXT_PUBLIC_BRAND_NAME || "Campus Vault & Thrift";
-
-export const metadata: Metadata = {
-  title: `${brandName} | Micro-Pawn & Campus Thrift Store`,
-  description:
-    "Instant short-term collateral cash loans for university students and verified second-hand campus tech & gear.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = getPublicSiteConfig();
+  return {
+    title: `${config.brandName} | ${config.universityName} Micro-Pawn & Thrift`,
+    description: `Exclusive short-term collateral cash loans and verified student thrift store for ${config.universityName} students.`,
+  };
+}
 
 export default function RootLayout({
   children,

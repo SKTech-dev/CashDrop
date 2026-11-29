@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatPhoneDisplay, getPublicSiteConfig } from "./config";
 import {
   calculateCapitalPoolMetrics,
   calculateLoanExtension,
@@ -214,11 +215,51 @@ describe("Zod Validation Guards", () => {
     expect(traversalPayload.success).toBe(false);
   });
 
+  it("allows up to 4 images and rejects 5 images", () => {
+    const fourImages = createLoanSchema.safeParse({
+      ...validPayload,
+      images: [
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+      ],
+    });
+    expect(fourImages.success).toBe(true);
+
+    const fiveImages = createLoanSchema.safeParse({
+      ...validPayload,
+      images: [
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+      ],
+    });
+    expect(fiveImages.success).toBe(false);
+  });
+
   it("rejects negative resale prices", () => {
     const badPrice = moveToStoreSchema.safeParse({
       itemId: 1,
       resalePrice: -50,
     });
     expect(badPrice.success).toBe(false);
+  });
+});
+
+describe("Public Config & Contact Formatting", () => {
+  it("formats Sri Lankan WhatsApp numbers cleanly", () => {
+    expect(formatPhoneDisplay("94771234567")).toBe("+94 77 123 4567");
+    expect(formatPhoneDisplay("")).toBe("Not configured");
+  });
+
+  it("provides University of Moratuwa and CashDrop defaults", () => {
+    const cfg = getPublicSiteConfig();
+    expect(cfg.universityName).toBeTruthy();
+    expect(cfg.brandName).toBeTruthy();
+    expect(cfg.minAssetValueLkr).toBeGreaterThanOrEqual(100);
+    expect(cfg.maxLoanDays).toBeGreaterThanOrEqual(cfg.minLoanDays);
   });
 });

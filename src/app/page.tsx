@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { LockKeyhole, Wallet } from "lucide-react";
+import { LockKeyhole, Mail, MapPin, MessageCircle, Clock } from "lucide-react";
+import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import {
   AcceptedItemsSection,
   BottomCtaBanner,
@@ -12,16 +13,24 @@ import { ThriftStoreGrid } from "@/components/public/thrift-store-grid";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { getPublicForSaleItems } from "@/db/queries";
+import { formatPhoneDisplay, getPublicSiteConfig } from "@/lib/config";
+import { buildWhatsAppUrl } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { items, dbConfigured } = await getPublicForSaleItems();
+  const [{ items, dbConfigured }, config] = await Promise.all([
+    getPublicForSaleItems(),
+    Promise.resolve(getPublicSiteConfig()),
+  ]);
 
-  const brandName =
-    process.env.NEXT_PUBLIC_BRAND_NAME || "Campus Vault & Thrift";
-  const adminWhatsapp =
-    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP || "94771234567";
+  const formattedWhatsapp = formatPhoneDisplay(config.adminWhatsapp);
+  const directWhatsappUrl = config.adminWhatsapp
+    ? buildWhatsAppUrl(
+        config.adminWhatsapp,
+        `Hi ${config.brandName}! I'm a ${config.universityName} student and have a quick question.`
+      )
+    : "#calculator";
 
   return (
     <div className="min-h-screen bg-slate-50/70">
@@ -29,15 +38,13 @@ export default async function HomePage() {
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Wallet className="size-4" />
-            </div>
+            <CashDropLogo className="size-9 shrink-0" />
             <div>
               <p className="text-sm font-bold tracking-tight text-slate-900">
-                {brandName}
+                {config.brandName}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Student Micro-Pawn &amp; Thrift Exchange
+                {config.universityShortName} Micro-Pawn &amp; Thrift
               </p>
             </div>
           </Link>
@@ -50,14 +57,6 @@ export default async function HomePage() {
               className="hidden md:inline-flex"
             >
               <a href="#how-it-works">How It Works</a>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="hidden sm:inline-flex"
-            >
-              <a href="#calculator">Calculator</a>
             </Button>
             <Button
               variant="ghost"
@@ -93,7 +92,7 @@ export default async function HomePage() {
             <Button variant="outline" size="sm" asChild>
               <Link href="/admin">
                 <LockKeyhole className="size-3.5" />
-                <span className="hidden sm:inline">Admin Portal</span>
+                <span className="hidden sm:inline">Admin</span>
               </Link>
             </Button>
           </nav>
@@ -102,35 +101,41 @@ export default async function HomePage() {
 
       {/* Main Landing Page Content */}
       <main className="mx-auto max-w-6xl space-y-14 px-4 py-8 sm:px-6 sm:py-10">
-        <LandingHero itemCount={items.length} />
+        <LandingHero itemCount={items.length} config={config} />
 
-        <HowItWorksSection />
+        <HowItWorksSection config={config} />
 
-        <LoanCalculator adminWhatsapp={adminWhatsapp} />
+        <LoanCalculator config={config} />
 
-        <AcceptedItemsSection />
+        <AcceptedItemsSection config={config} />
 
         <Separator />
 
         <ThriftStoreGrid
           items={items}
-          adminWhatsapp={adminWhatsapp}
+          config={config}
           dbConfigured={dbConfigured}
         />
 
-        <FaqSection />
+        <FaqSection config={config} />
 
-        <BottomCtaBanner adminWhatsapp={adminWhatsapp} brandName={brandName} />
+        <BottomCtaBanner config={config} />
       </main>
 
-      {/* Footer */}
+      {/* Footer with Visible Contact Info */}
       <footer className="mt-16 border-t bg-white py-10">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 text-xs text-muted-foreground sm:grid-cols-3 sm:px-6">
-          <div className="space-y-2">
-            <p className="text-sm font-bold text-slate-900">{brandName}</p>
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2">
+              <CashDropLogo className="size-7" />
+              <p className="text-sm font-bold text-slate-900">
+                {config.brandName}
+              </p>
+            </div>
             <p className="leading-relaxed">
-              Campus Micro-Pawn Lending &amp; Verified Student Thrift Exchange.
-              Transparent short-term liquidity with zero hidden charges.
+              Exclusively for {config.universityName} students. Short-term
+              collateral cash loans and verified second-hand student gear with
+              zero hidden charges.
             </p>
           </div>
 
@@ -154,7 +159,7 @@ export default async function HomePage() {
               </li>
               <li>
                 <a href="#store" className="hover:text-slate-900">
-                  Campus Thrift Store
+                  {config.universityShortName} Thrift Store
                 </a>
               </li>
               <li>
@@ -166,11 +171,45 @@ export default async function HomePage() {
           </div>
 
           <div className="space-y-2">
-            <p className="font-semibold text-slate-900">Privacy &amp; Terms</p>
-            <p className="leading-relaxed">
-              Public storefront displays verified resale stock only; borrower
-              identities, Student IDs, and loan records remain strictly private.
+            <p className="font-semibold text-slate-900">
+              Contact &amp; Handoff Info
             </p>
+            <ul className="space-y-1.5">
+              <li className="flex items-center gap-1.5">
+                <MessageCircle className="size-3.5 shrink-0 text-emerald-600" />
+                {config.adminWhatsapp ? (
+                  <a
+                    href={directWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono font-medium text-slate-800 hover:underline"
+                  >
+                    WhatsApp: {formattedWhatsapp}
+                  </a>
+                ) : (
+                  <span>WhatsApp: Set NEXT_PUBLIC_ADMIN_WHATSAPP</span>
+                )}
+              </li>
+              {config.contactEmail && (
+                <li className="flex items-center gap-1.5">
+                  <Mail className="size-3.5 shrink-0 text-slate-500" />
+                  <a
+                    href={`mailto:${config.contactEmail}`}
+                    className="hover:underline"
+                  >
+                    {config.contactEmail}
+                  </a>
+                </li>
+              )}
+              <li className="flex items-center gap-1.5">
+                <MapPin className="size-3.5 shrink-0 text-indigo-600" />
+                <span>{config.handoffLocation}</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Clock className="size-3.5 shrink-0 text-slate-500" />
+                <span>{config.supportHours}</span>
+              </li>
+            </ul>
             <p className="pt-1">
               <Link
                 href="/admin"
