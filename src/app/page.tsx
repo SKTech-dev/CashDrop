@@ -10,6 +10,7 @@ import {
 } from "@/components/public/landing-sections";
 import { LoanCalculator } from "@/components/public/loan-calculator";
 import { ThriftStoreGrid } from "@/components/public/thrift-store-grid";
+import { WhatsAppFloatingWidget } from "@/components/public/whatsapp-floating-widget";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { getPublicForSaleItems } from "@/db/queries";
@@ -221,6 +222,8 @@ export default async function HomePage() {
           </div>
         </div>
       </footer>
+
+      <WhatsAppFloatingWidget config={config} />
     </div>
   );
 }
