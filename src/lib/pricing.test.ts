@@ -51,11 +51,11 @@ describe("Pricing Engine — Plan A", () => {
     expect(offer.repaymentDue).toBe(7975);
   });
 
-  it("enforces the LKR 80 minimum fee floor", () => {
+  it("enforces the LKR 100 minimum fee floor", () => {
     const offer = calculatePlanA(2000, 1);
     expect(offer.principal).toBe(1100);
-    expect(offer.fee).toBe(80);
-    expect(offer.repaymentDue).toBe(1180);
+    expect(offer.fee).toBe(100);
+    expect(offer.repaymentDue).toBe(1200);
   });
 });
 
@@ -70,8 +70,8 @@ describe("Pricing Engine — Plan B", () => {
     const shortOffer = calculatePlanB(2000, 2);
     expect(shortOffer.ltvRatio).toBe(0.59);
     expect(shortOffer.principal).toBe(1180);
-    expect(shortOffer.fee).toBe(80); // 1180 * 0.01 * 2 = 24 < 80 -> floor 80
-    expect(shortOffer.repaymentDue).toBe(1260);
+    expect(shortOffer.fee).toBe(100); // 1180 * 0.01 * 2 = 24 < 100 -> floor 100
+    expect(shortOffer.repaymentDue).toBe(1280);
 
     const longOffer = calculatePlanB(10000, 20);
     expect(longOffer.ltvRatio).toBe(0.5);

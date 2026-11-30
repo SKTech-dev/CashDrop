@@ -113,7 +113,7 @@ export function getPublicSiteConfig(): PublicSiteConfig {
     minAssetValueLkr,
     minLoanDays: parseEnvInt(process.env.NEXT_PUBLIC_MIN_LOAN_DAYS, 1, 1),
     maxLoanDays: parseEnvInt(process.env.NEXT_PUBLIC_MAX_LOAN_DAYS, 30, 1),
-    minFeeLkr: parseEnvInt(process.env.NEXT_PUBLIC_MIN_FEE_LKR, 80, 0),
+    minFeeLkr: parseEnvInt(process.env.NEXT_PUBLIC_MIN_FEE_LKR, 100, 0),
     planALtv: parseEnvFloat(process.env.NEXT_PUBLIC_PLAN_A_LTV, 0.55, 0.1, 0.95),
     planARateTier1: parseEnvFloat(
       process.env.NEXT_PUBLIC_PLAN_A_RATE_TIER1,
