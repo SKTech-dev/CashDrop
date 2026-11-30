@@ -52,10 +52,10 @@ describe("Pricing Engine — Plan A", () => {
   });
 
   it("enforces the LKR 80 minimum fee floor", () => {
-    const offer = calculatePlanA(500, 1);
-    expect(offer.principal).toBe(275);
+    const offer = calculatePlanA(2000, 1);
+    expect(offer.principal).toBe(1100);
     expect(offer.fee).toBe(80);
-    expect(offer.repaymentDue).toBe(355);
+    expect(offer.repaymentDue).toBe(1180);
   });
 });
 
@@ -67,11 +67,11 @@ describe("Pricing Engine — Plan B", () => {
   });
 
   it("computes Plan B principal, 1% daily fee, and minimum fee floor", () => {
-    const shortOffer = calculatePlanB(1000, 2);
+    const shortOffer = calculatePlanB(2000, 2);
     expect(shortOffer.ltvRatio).toBe(0.59);
-    expect(shortOffer.principal).toBe(590);
-    expect(shortOffer.fee).toBe(80); // 590 * 0.01 * 2 = 12 < 80 -> floor 80
-    expect(shortOffer.repaymentDue).toBe(670);
+    expect(shortOffer.principal).toBe(1180);
+    expect(shortOffer.fee).toBe(80); // 1180 * 0.01 * 2 = 24 < 80 -> floor 80
+    expect(shortOffer.repaymentDue).toBe(1260);
 
     const longOffer = calculatePlanB(10000, 20);
     expect(longOffer.ltvRatio).toBe(0.5);
@@ -81,7 +81,7 @@ describe("Pricing Engine — Plan B", () => {
   });
 
   it("rejects out-of-range inputs", () => {
-    expect(() => calculateLoanOffer(499, 7, "PLAN_A")).toThrow();
+    expect(() => calculateLoanOffer(1999, 7, "PLAN_A")).toThrow();
     expect(() => calculateLoanOffer(5000, 0, "PLAN_B")).toThrow();
     expect(() => calculateLoanOffer(5000, 31, "PLAN_A")).toThrow();
     expect(() => calculateLoanOffer(5000, 7.5, "PLAN_A")).toThrow();

@@ -31,7 +31,7 @@
 
 ## 4. Input Sanitization & Server-Side Invariants
 - **Zod Validation (`src/lib/validation.ts`):**
-  - Enforces integer LKR bounds (`estimatedValue >= 500`, `1 <= days <= 30`, `extraDays` 1–30, `resalePrice >= 100`).
+  - Enforces integer LKR bounds (`estimatedValue >= 2000`, `1 <= days <= 30`, `extraDays` 1–30, `resalePrice >= 100`).
   - Validates Sri Lankan WhatsApp numbers (`^947\d{8}$`) and safe alphanumeric Student IDs.
   - Strictly validates `imageData` as a base64 JPEG/PNG/WebP data URI (`<= 450,000` chars) or `https://` URL, explicitly blocking `image/svg+xml` and `javascript:` payloads to prevent stored XSS.
 - **Anti-Tampering Pricing & Capital Pool Guardrail:**

@@ -61,7 +61,7 @@ Two-table design (`items` + `stored_objects`) with PostgreSQL enums, composite i
 
 ## 3. Mathematical Pricing & Capital Pool Formulas (`src/lib/pricing.ts`)
 
-Given Estimated Second-Hand Value $V \ge 500$ (LKR) and Loan Duration $D \in \{1, \dots, 30\}$ (Days):
+Given Estimated Second-Hand Value $V \ge 2000$ (LKR) and Loan Duration $D \in \{1, \dots, 30\}$ (Days):
 
 ### Plan A — Max Cash Today
 - **Principal:** $P = \text{round}(V \times 0.55)$

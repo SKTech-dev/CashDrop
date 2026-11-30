@@ -56,14 +56,18 @@ function parseEnvFloat(
   return parsed;
 }
 
-function parseEnvPresets(raw: string | undefined, fallback: number[]): number[] {
+function parseEnvPresets(
+  raw: string | undefined,
+  fallback: number[],
+  minValue: number
+): number[] {
   if (!raw) {
     return fallback;
   }
   const parsed = raw
     .split(",")
     .map((part) => Number.parseInt(part.trim(), 10))
-    .filter((n) => Number.isFinite(n) && n >= 500);
+    .filter((n) => Number.isFinite(n) && n >= minValue);
   return parsed.length > 0 ? parsed : fallback;
 }
 
@@ -87,6 +91,11 @@ export function getPublicSiteConfig(): PublicSiteConfig {
     "";
   const adminWhatsapp = normalizeWhatsAppPhone(rawWhatsapp);
   const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "";
+  const minAssetValueLkr = parseEnvInt(
+    process.env.NEXT_PUBLIC_MIN_ASSET_VALUE_LKR,
+    2000,
+    100
+  );
 
   return {
     brandName,
@@ -99,13 +108,9 @@ export function getPublicSiteConfig(): PublicSiteConfig {
     initialPoolLkr: parseEnvInt(
       process.env.NEXT_PUBLIC_INITIAL_POOL_LKR,
       20000,
-      500
+      minAssetValueLkr
     ),
-    minAssetValueLkr: parseEnvInt(
-      process.env.NEXT_PUBLIC_MIN_ASSET_VALUE_LKR,
-      500,
-      100
-    ),
+    minAssetValueLkr,
     minLoanDays: parseEnvInt(process.env.NEXT_PUBLIC_MIN_LOAN_DAYS, 1, 1),
     maxLoanDays: parseEnvInt(process.env.NEXT_PUBLIC_MAX_LOAN_DAYS, 30, 1),
     minFeeLkr: parseEnvInt(process.env.NEXT_PUBLIC_MIN_FEE_LKR, 80, 0),
@@ -161,12 +166,13 @@ export function getPublicSiteConfig(): PublicSiteConfig {
     sampleAssetValueLkr: parseEnvInt(
       process.env.NEXT_PUBLIC_SAMPLE_ASSET_VALUE_LKR,
       12000,
-      500
+      minAssetValueLkr
     ),
     sampleDays: parseEnvInt(process.env.NEXT_PUBLIC_SAMPLE_DAYS, 10, 1),
     valuePresets: parseEnvPresets(
       process.env.NEXT_PUBLIC_VALUE_PRESETS_LKR,
-      [3000, 5000, 10000, 18000]
+      [3000, 5000, 10000, 18000],
+      minAssetValueLkr
     ),
   };
 }
