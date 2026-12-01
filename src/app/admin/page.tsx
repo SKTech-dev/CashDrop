@@ -7,6 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
+import { AcceptedItemsManager } from "@/components/admin/accepted-items-manager";
 import { CapitalPoolBar } from "@/components/admin/capital-pool-bar";
 import { LoanManager } from "@/components/admin/loan-manager";
 import { NewLoanSheet } from "@/components/admin/new-loan-sheet";
@@ -14,7 +15,7 @@ import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getAdminDashboardData } from "@/db/queries";
+import { getAdminAcceptedItems, getAdminDashboardData } from "@/db/queries";
 import { getAdminSession } from "@/lib/auth";
 import { getPublicSiteConfig } from "@/lib/config";
 
@@ -26,8 +27,10 @@ export default async function AdminDashboardPage() {
     redirect("/login");
   }
 
-  const { dbConfigured, metrics, activeLoans, forSaleItems, historyItems } =
-    await getAdminDashboardData();
+  const [
+    { dbConfigured, metrics, activeLoans, forSaleItems, historyItems },
+    acceptedItems,
+  ] = await Promise.all([getAdminDashboardData(), getAdminAcceptedItems()]);
 
   const config = getPublicSiteConfig();
   const brandName = config.brandName;
@@ -106,6 +109,8 @@ export default async function AdminDashboardPage() {
           forSaleItems={forSaleItems}
           historyItems={historyItems}
         />
+
+        <AcceptedItemsManager items={acceptedItems} dbConfigured={dbConfigured} />
       </main>
     </div>
   );

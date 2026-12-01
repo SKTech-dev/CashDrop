@@ -133,7 +133,82 @@ export const moveToStoreSchema = z.object({
     .max(2_000_000, "Resale price is unreasonably high."),
 });
 
+export const catalogImageSchema = z
+  .string()
+  .trim()
+  .min(1, "Item image is required.")
+  .refine(
+    (val) => {
+      if (val === "/images/default-item.svg") {
+        return true;
+      }
+      if (
+        val.toLowerCase().includes("svg+xml") ||
+        val.toLowerCase().startsWith("javascript:")
+      ) {
+        return false;
+      }
+      if (DATA_IMAGE_REGEX.test(val)) {
+        return val.length <= MAX_IMAGE_DATA_LENGTH;
+      }
+      if (OBJECT_STORE_URL_REGEX.test(val)) {
+        return true;
+      }
+      if (HTTPS_IMAGE_REGEX.test(val)) {
+        return val.length <= 2048;
+      }
+      return false;
+    },
+    {
+      message:
+        "Image must be the default placeholder, a compressed JPEG/PNG/WebP upload, or an HTTPS URL.",
+    }
+  );
+
+export const createAcceptedItemSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Item name must be at least 2 characters.")
+    .max(120, "Item name cannot exceed 120 characters."),
+  category: z
+    .string()
+    .trim()
+    .min(2, "Category is required.")
+    .max(50, "Category cannot exceed 50 characters."),
+  estimatedValue: z.coerce
+    .number()
+    .int("Estimated value must be a whole LKR amount.")
+    .min(
+      MIN_ASSET_VALUE_LKR,
+      `Estimated value must be at least LKR ${MIN_ASSET_VALUE_LKR}.`
+    )
+    .max(1_000_000, "Estimated value exceeds single-item limit."),
+  conditionNotes: z
+    .string()
+    .trim()
+    .min(3, "Include brief condition requirements.")
+    .max(300, "Condition notes cannot exceed 300 characters."),
+  imageUrl: catalogImageSchema.optional().default("/images/default-item.svg"),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const updateAcceptedItemSchema = createAcceptedItemSchema.extend({
+  id: z.coerce.number().int().positive("Invalid catalog item ID."),
+});
+
+export const acceptedItemIdSchema = z.object({
+  id: z.coerce.number().int().positive("Invalid catalog item ID."),
+});
+
+export const toggleAcceptedItemSchema = z.object({
+  id: z.coerce.number().int().positive("Invalid catalog item ID."),
+  isActive: z.boolean(),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateLoanInput = z.infer<typeof createLoanSchema>;
 export type ExtendLoanInput = z.infer<typeof extendLoanSchema>;
 export type MoveToStoreInput = z.infer<typeof moveToStoreSchema>;
+export type CreateAcceptedItemInput = z.infer<typeof createAcceptedItemSchema>;
+export type UpdateAcceptedItemInput = z.infer<typeof updateAcceptedItemSchema>;

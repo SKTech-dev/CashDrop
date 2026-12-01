@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   customType,
   index,
   integer,
@@ -91,9 +92,36 @@ export const storedObjects = pgTable("stored_objects", {
     .notNull(),
 });
 
+export const acceptedItems = pgTable(
+  "accepted_items",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    estimatedValue: integer("estimated_value").notNull(),
+    conditionNotes: text("condition_notes").notNull(),
+    imageUrl: text("image_url")
+      .notNull()
+      .default("/images/default-item.svg"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("accepted_items_active_idx").on(table.isActive),
+    index("accepted_items_category_idx").on(table.category),
+  ]
+);
+
 export type ItemRecord = typeof items.$inferSelect;
 export type NewItemRecord = typeof items.$inferInsert;
 export type ItemStatus = (typeof itemStatusEnum.enumValues)[number];
 export type PlanType = (typeof planTypeEnum.enumValues)[number];
 export type StoredObjectRecord = typeof storedObjects.$inferSelect;
 export type NewStoredObjectRecord = typeof storedObjects.$inferInsert;
+export type AcceptedItemRecord = typeof acceptedItems.$inferSelect;
+export type NewAcceptedItemRecord = typeof acceptedItems.$inferInsert;

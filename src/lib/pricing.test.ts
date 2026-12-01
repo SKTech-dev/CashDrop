@@ -17,7 +17,11 @@ import {
   getPlanADailyRate,
   getPlanBAdjustedLtv,
 } from "./pricing";
-import { createLoanSchema, moveToStoreSchema } from "./validation";
+import {
+  createAcceptedItemSchema,
+  createLoanSchema,
+  moveToStoreSchema,
+} from "./validation";
 
 describe("Pricing Engine — Plan A", () => {
   it("uses 1.0% daily rate for 1–7 days", () => {
@@ -251,6 +255,24 @@ describe("Zod Validation Guards", () => {
       resalePrice: -50,
     });
     expect(badPrice.success).toBe(false);
+  });
+
+  it("validates Price Guide accepted items cleanly", () => {
+    const validCatalogItem = createAcceptedItemSchema.safeParse({
+      name: "Casio fx-991EX Scientific Calculator",
+      category: "Calculators",
+      estimatedValue: 5000,
+      conditionNotes: "Original Casio only, working display & cover.",
+    });
+    expect(validCatalogItem.success).toBe(true);
+
+    const belowMinValue = createAcceptedItemSchema.safeParse({
+      name: "Cheap Item",
+      category: "Calculators",
+      estimatedValue: 1500,
+      conditionNotes: "Below LKR 2000 min",
+    });
+    expect(belowMinValue.success).toBe(false);
   });
 });
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
   MessageCircle,
   Sparkles,
   TrendingUp,
+  X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,11 +32,23 @@ import {
   type LoanPlanType,
 } from "@/lib/pricing";
 
-interface LoanCalculatorProps {
-  config: PublicSiteConfig;
+export interface CalculatorPresetSelection {
+  name: string;
+  value: number;
+  nonce: number;
 }
 
-export function LoanCalculator({ config }: LoanCalculatorProps) {
+interface LoanCalculatorProps {
+  config: PublicSiteConfig;
+  selectedPreset?: CalculatorPresetSelection | null;
+  onClearPreset?: () => void;
+}
+
+export function LoanCalculator({
+  config,
+  selectedPreset,
+  onClearPreset,
+}: LoanCalculatorProps) {
   const defaultPreset = String(
     config.valuePresets[1] ?? config.valuePresets[0] ?? 8000
   );
@@ -44,6 +57,12 @@ export function LoanCalculator({ config }: LoanCalculatorProps) {
     Math.min(config.maxLoanDays, Math.max(config.minLoanDays, config.sampleDays))
   );
   const [selectedPlan, setSelectedPlan] = useState<LoanPlanType>("PLAN_A");
+
+  useEffect(() => {
+    if (selectedPreset) {
+      setRawValue(String(selectedPreset.value));
+    }
+  }, [selectedPreset]);
 
   const parsedValue = Number.parseInt(rawValue, 10);
   const isValidValue =
@@ -68,6 +87,9 @@ export function LoanCalculator({ config }: LoanCalculatorProps) {
   const formattedWhatsapp = formatPhoneDisplay(config.adminWhatsapp);
 
   const whatsAppHref = useMemo(() => {
+    const itemLine = selectedPreset
+      ? `Item: ${selectedPreset.name} (Standard guide value ${formatLkr(selectedPreset.value)})`
+      : `Item details: [Write item name & condition here]`;
     const message = [
       `Hi ${config.brandName}! I'm a ${config.universityName} student requesting a collateral loan quote:`,
       `• Selected Plan: ${activePlanTitle}`,
@@ -76,7 +98,7 @@ export function LoanCalculator({ config }: LoanCalculatorProps) {
       `• Cash Today (Principal): ${formatLkr(activeOffer.principal)}`,
       `• Agreed Repayment: ${formatLkr(activeOffer.repaymentDue)}`,
       ``,
-      `Item details: [Write item name & condition here]`,
+      itemLine,
     ].join("\n");
     return buildWhatsAppUrl(config.adminWhatsapp, message);
   }, [
@@ -87,6 +109,7 @@ export function LoanCalculator({ config }: LoanCalculatorProps) {
     config.universityName,
     days,
     effectiveValue,
+    selectedPreset,
   ]);
 
   return (
@@ -109,6 +132,26 @@ export function LoanCalculator({ config }: LoanCalculatorProps) {
             resale value and pick a payback window from {config.minLoanDays} to{" "}
             {config.maxLoanDays} days.
           </CardDescription>
+          {selectedPreset && (
+            <div className="pt-1">
+              <Badge
+                variant="secondary"
+                className="gap-1.5 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+              >
+                Selected from Price Guide: {selectedPreset.name}
+                {onClearPreset && (
+                  <button
+                    type="button"
+                    aria-label="Clear selected item"
+                    onClick={onClearPreset}
+                    className="ml-0.5 rounded-full p-0.5 hover:bg-emerald-200/70"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </Badge>
+            </div>
+          )}
         </CardHeader>
 
         <CardContent className="space-y-6 pt-6">
