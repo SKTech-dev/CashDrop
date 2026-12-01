@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import type { PublicSiteConfig } from "@/lib/config";
 import { DEFAULT_ACCEPTED_ITEM_IMAGE } from "@/lib/default-accepted-items";
-import { buildWhatsAppUrl, calculatePlanA, formatLkr } from "@/lib/pricing";
+import { buildWhatsAppUrl, formatLkr } from "@/lib/pricing";
 
 interface AcceptedItemsCatalogProps {
   items: AcceptedItemDTO[];
@@ -200,13 +200,7 @@ export function AcceptedItemsCatalog({
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleItems.map((item) => {
-              const planAPreview = calculatePlanA(
-                Math.max(config.minAssetValueLkr, item.estimatedValue),
-                Math.min(config.maxLoanDays, Math.max(config.minLoanDays, 7))
-              );
-
-              return (
+            {visibleItems.map((item) => (
                 <Card
                   key={item.id}
                   className="flex flex-col overflow-hidden border-slate-200/90 bg-white transition-shadow hover:shadow-md"
@@ -237,23 +231,13 @@ export function AcceptedItemsCatalog({
                   </CardHeader>
 
                   <CardContent className="mt-auto space-y-2 pb-3">
-                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 text-xs">
-                      <div>
-                        <span className="text-[11px] text-muted-foreground">
-                          Standard Value
-                        </span>
-                        <p className="font-mono text-sm font-bold text-slate-900">
-                          {formatLkr(item.estimatedValue)}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[11px] text-muted-foreground">
-                          Plan A Cash
-                        </span>
-                        <p className="font-mono text-sm font-bold text-emerald-700">
-                          {formatLkr(planAPreview.principal)}
-                        </p>
-                      </div>
+                    <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
+                      <span className="text-[11px] text-muted-foreground">
+                        Standard Value
+                      </span>
+                      <span className="font-mono text-sm font-bold text-slate-900">
+                        {formatLkr(item.estimatedValue)}
+                      </span>
                     </div>
                   </CardContent>
 
@@ -269,8 +253,7 @@ export function AcceptedItemsCatalog({
                     </Button>
                   </CardFooter>
                 </Card>
-              );
-            })}
+            ))}
           </div>
 
           {!isFiltering && filteredItems.length > INITIAL_VISIBLE_COUNT && (

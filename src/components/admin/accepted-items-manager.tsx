@@ -72,11 +72,7 @@ import {
   DEFAULT_ACCEPTED_ITEM_IMAGE,
 } from "@/lib/default-accepted-items";
 import { compressImageToJpeg } from "@/lib/image-compress";
-import {
-  calculatePlanA,
-  formatLkr,
-  MIN_ASSET_VALUE_LKR,
-} from "@/lib/pricing";
+import { formatLkr, MIN_ASSET_VALUE_LKR } from "@/lib/pricing";
 
 interface AcceptedItemsManagerProps {
   items: AcceptedItemDTO[];
@@ -339,7 +335,6 @@ export function AcceptedItemsManager({
                   <TableHead>Item &amp; Reference Photo</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead className="text-right">Standard Value</TableHead>
-                  <TableHead className="text-right">Plan A Cash</TableHead>
                   <TableHead>Visibility</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -348,10 +343,6 @@ export function AcceptedItemsManager({
                 {filteredItems.map((item) => {
                   const isDefaultImg =
                     item.imageUrl === DEFAULT_ACCEPTED_ITEM_IMAGE;
-                  const planACash = calculatePlanA(
-                    Math.max(MIN_ASSET_VALUE_LKR, item.estimatedValue),
-                    7
-                  ).principal;
 
                   return (
                     <TableRow key={item.id}>
@@ -392,10 +383,6 @@ export function AcceptedItemsManager({
 
                       <TableCell className="text-right font-mono text-sm font-bold text-slate-900">
                         {formatLkr(item.estimatedValue)}
-                      </TableCell>
-
-                      <TableCell className="text-right font-mono text-xs font-semibold text-emerald-700">
-                        {formatLkr(planACash)}
                       </TableCell>
 
                       <TableCell>
