@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   AlertTriangle,
+  ClipboardList,
   ExternalLink,
+  ListChecks,
   LogOut,
   ShieldCheck,
 } from "lucide-react";
@@ -15,6 +17,7 @@ import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAdminAcceptedItems, getAdminDashboardData } from "@/db/queries";
 import { getAdminSession } from "@/lib/auth";
 import { getPublicSiteConfig } from "@/lib/config";
@@ -104,13 +107,50 @@ export default async function AdminDashboardPage() {
 
         <CapitalPoolBar metrics={metrics} />
 
-        <LoanManager
-          activeLoans={activeLoans}
-          forSaleItems={forSaleItems}
-          historyItems={historyItems}
-        />
+        <Tabs defaultValue="loans" className="space-y-4">
+          <div className="overflow-x-auto border-b border-slate-200">
+            <TabsList
+              variant="line"
+              className="h-11 w-fit justify-start gap-2 rounded-none bg-transparent p-0 sm:gap-4"
+            >
+              <TabsTrigger
+                value="loans"
+                className="flex-none gap-2 rounded-none px-2.5 py-2 text-sm font-semibold data-active:text-emerald-700 after:bottom-0 after:bg-emerald-600"
+              >
+                <ClipboardList className="size-4" />
+                Loan &amp; Inventory Manager
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {activeLoans.length + forSaleItems.length + historyItems.length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger
+                value="accepted-items"
+                className="flex-none gap-2 rounded-none px-2.5 py-2 text-sm font-semibold data-active:text-emerald-700 after:bottom-0 after:bg-emerald-600"
+              >
+                <ListChecks className="size-4" />
+                Accepted Items &amp; Price Guide
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {acceptedItems.length}
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
-        <AcceptedItemsManager items={acceptedItems} dbConfigured={dbConfigured} />
+          <TabsContent value="loans" className="mt-0">
+            <LoanManager
+              activeLoans={activeLoans}
+              forSaleItems={forSaleItems}
+              historyItems={historyItems}
+            />
+          </TabsContent>
+
+          <TabsContent value="accepted-items" className="mt-0">
+            <AcceptedItemsManager
+              items={acceptedItems}
+              dbConfigured={dbConfigured}
+            />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
