@@ -17,7 +17,11 @@ import {
   getPlanADailyRate,
   getPlanBAdjustedLtv,
 } from "./pricing";
-import { createLoanSchema, moveToStoreSchema } from "./validation";
+import {
+  createAcceptedItemSchema,
+  createLoanSchema,
+  moveToStoreSchema,
+} from "./validation";
 
 describe("Pricing Engine — Plan A", () => {
   it("uses 1.0% daily rate for 1–7 days", () => {
@@ -51,11 +55,11 @@ describe("Pricing Engine — Plan A", () => {
     expect(offer.repaymentDue).toBe(7975);
   });
 
-  it("enforces the LKR 80 minimum fee floor", () => {
-    const offer = calculatePlanA(500, 1);
-    expect(offer.principal).toBe(275);
-    expect(offer.fee).toBe(80);
-    expect(offer.repaymentDue).toBe(355);
+  it("enforces the LKR 100 minimum fee floor", () => {
+    const offer = calculatePlanA(2000, 1);
+    expect(offer.principal).toBe(1100);
+    expect(offer.fee).toBe(100);
+    expect(offer.repaymentDue).toBe(1200);
   });
 });
 
@@ -67,11 +71,11 @@ describe("Pricing Engine — Plan B", () => {
   });
 
   it("computes Plan B principal, 1% daily fee, and minimum fee floor", () => {
-    const shortOffer = calculatePlanB(1000, 2);
+    const shortOffer = calculatePlanB(2000, 2);
     expect(shortOffer.ltvRatio).toBe(0.59);
-    expect(shortOffer.principal).toBe(590);
-    expect(shortOffer.fee).toBe(80); // 590 * 0.01 * 2 = 12 < 80 -> floor 80
-    expect(shortOffer.repaymentDue).toBe(670);
+    expect(shortOffer.principal).toBe(1180);
+    expect(shortOffer.fee).toBe(100); // 1180 * 0.01 * 2 = 24 < 100 -> floor 100
+    expect(shortOffer.repaymentDue).toBe(1280);
 
     const longOffer = calculatePlanB(10000, 20);
     expect(longOffer.ltvRatio).toBe(0.5);
@@ -81,7 +85,7 @@ describe("Pricing Engine — Plan B", () => {
   });
 
   it("rejects out-of-range inputs", () => {
-    expect(() => calculateLoanOffer(499, 7, "PLAN_A")).toThrow();
+    expect(() => calculateLoanOffer(1999, 7, "PLAN_A")).toThrow();
     expect(() => calculateLoanOffer(5000, 0, "PLAN_B")).toThrow();
     expect(() => calculateLoanOffer(5000, 31, "PLAN_A")).toThrow();
     expect(() => calculateLoanOffer(5000, 7.5, "PLAN_A")).toThrow();
@@ -251,6 +255,24 @@ describe("Zod Validation Guards", () => {
       resalePrice: -50,
     });
     expect(badPrice.success).toBe(false);
+  });
+
+  it("validates Price Guide accepted items cleanly", () => {
+    const validCatalogItem = createAcceptedItemSchema.safeParse({
+      name: "Casio fx-991EX Scientific Calculator",
+      category: "Calculators",
+      estimatedValue: 5000,
+      conditionNotes: "Original Casio only, working display & cover.",
+    });
+    expect(validCatalogItem.success).toBe(true);
+
+    const belowMinValue = createAcceptedItemSchema.safeParse({
+      name: "Cheap Item",
+      category: "Calculators",
+      estimatedValue: 1500,
+      conditionNotes: "Below LKR 2000 min",
+    });
+    expect(belowMinValue.success).toBe(false);
   });
 });
 

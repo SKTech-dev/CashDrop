@@ -2,25 +2,26 @@ import Link from "next/link";
 import { LockKeyhole, Mail, MapPin, MessageCircle, Clock } from "lucide-react";
 import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import {
-  AcceptedItemsSection,
   BottomCtaBanner,
   FaqSection,
   HowItWorksSection,
   LandingHero,
 } from "@/components/public/landing-sections";
-import { LoanCalculator } from "@/components/public/loan-calculator";
+import { CalculatorAndCatalog } from "@/components/public/calculator-and-catalog";
 import { ThriftStoreGrid } from "@/components/public/thrift-store-grid";
+import { WhatsAppFloatingWidget } from "@/components/public/whatsapp-floating-widget";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { getPublicForSaleItems } from "@/db/queries";
+import { getPublicAcceptedItems, getPublicForSaleItems } from "@/db/queries";
 import { formatPhoneDisplay, getPublicSiteConfig } from "@/lib/config";
 import { buildWhatsAppUrl } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ items, dbConfigured }, config] = await Promise.all([
+  const [{ items, dbConfigured }, acceptedItems, config] = await Promise.all([
     getPublicForSaleItems(),
+    getPublicAcceptedItems(),
     Promise.resolve(getPublicSiteConfig()),
   ]);
 
@@ -105,9 +106,7 @@ export default async function HomePage() {
 
         <HowItWorksSection config={config} />
 
-        <LoanCalculator config={config} />
-
-        <AcceptedItemsSection config={config} />
+        <CalculatorAndCatalog config={config} acceptedItems={acceptedItems} />
 
         <Separator />
 
@@ -221,6 +220,8 @@ export default async function HomePage() {
           </div>
         </div>
       </footer>
+
+      <WhatsAppFloatingWidget config={config} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import "server-only";
 
 import { asc, desc, eq } from "drizzle-orm";
 import { requireAdminSession } from "@/lib/auth";
+import { DEFAULT_ACCEPTED_ITEMS } from "@/lib/default-accepted-items";
 import {
   calculateCapitalPoolMetrics,
   formatLoanId,
@@ -11,7 +12,7 @@ import {
   type LoanPlanType,
 } from "@/lib/pricing";
 import { getDb, isDatabaseConfigured } from "./index";
-import { items } from "./schema";
+import { acceptedItems, items } from "./schema";
 
 export interface PublicStoreItem {
   id: number;
@@ -189,4 +190,80 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     forSaleItems,
     historyItems,
   };
+}
+
+export interface AcceptedItemDTO {
+  id: number;
+  name: string;
+  category: string;
+  estimatedValue: number;
+  conditionNotes: string;
+  imageUrl: string;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export function serializeAcceptedItem(
+  row: typeof acceptedItems.$inferSelect
+): AcceptedItemDTO {
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    estimatedValue: row.estimatedValue,
+    conditionNotes: row.conditionNotes,
+    imageUrl: row.imageUrl,
+    isActive: row.isActive,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function getDefaultAcceptedItemsFallback(): AcceptedItemDTO[] {
+  const nowIso = new Date().toISOString();
+  return DEFAULT_ACCEPTED_ITEMS.map((item, idx) => ({
+    id: -(idx + 1),
+    name: item.name,
+    category: item.category,
+    estimatedValue: item.estimatedValue,
+    conditionNotes: item.conditionNotes,
+    imageUrl: item.imageUrl,
+    isActive: true,
+    updatedAt: nowIso,
+  }));
+}
+
+export async function getPublicAcceptedItems(): Promise<AcceptedItemDTO[]> {
+  if (!isDatabaseConfigured()) {
+    return getDefaultAcceptedItemsFallback();
+  }
+
+  try {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(acceptedItems)
+      .where(eq(acceptedItems.isActive, true))
+      .orderBy(asc(acceptedItems.category), asc(acceptedItems.name));
+
+    return rows.map(serializeAcceptedItem);
+  } catch (err) {
+    console.error("Failed to load public accepted items:", err);
+    return getDefaultAcceptedItemsFallback();
+  }
+}
+
+export async function getAdminAcceptedItems(): Promise<AcceptedItemDTO[]> {
+  await requireAdminSession();
+
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(acceptedItems)
+    .orderBy(asc(acceptedItems.category), asc(acceptedItems.name));
+
+  return rows.map(serializeAcceptedItem);
 }
