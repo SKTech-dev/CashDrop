@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatPhoneDisplay,
+  getPublicSiteConfig,
+  normalizeWhatsAppPhone,
+} from "./config";
+import { DEFAULT_ACCEPTED_ITEMS } from "./default-accepted-items";
+import {
+  buildWhatsAppUrl,
   calculateCapitalPoolMetrics,
   calculateLoanExtension,
   calculateLoanOffer,
@@ -11,7 +18,11 @@ import {
   getPlanADailyRate,
   getPlanBAdjustedLtv,
 } from "./pricing";
-import { createLoanSchema, moveToStoreSchema } from "./validation";
+import {
+  createAcceptedItemSchema,
+  createLoanSchema,
+  moveToStoreSchema,
+} from "./validation";
 
 describe("Pricing Engine — Plan A", () => {
   it("uses 1.0% daily rate for 1–7 days", () => {
@@ -45,11 +56,11 @@ describe("Pricing Engine — Plan A", () => {
     expect(offer.repaymentDue).toBe(7975);
   });
 
-  it("enforces the LKR 80 minimum fee floor", () => {
-    const offer = calculatePlanA(500, 1);
-    expect(offer.principal).toBe(275);
-    expect(offer.fee).toBe(80);
-    expect(offer.repaymentDue).toBe(355);
+  it("enforces the LKR 100 minimum fee floor", () => {
+    const offer = calculatePlanA(2000, 1);
+    expect(offer.principal).toBe(1100);
+    expect(offer.fee).toBe(100);
+    expect(offer.repaymentDue).toBe(1200);
   });
 });
 
@@ -61,11 +72,11 @@ describe("Pricing Engine — Plan B", () => {
   });
 
   it("computes Plan B principal, 1% daily fee, and minimum fee floor", () => {
-    const shortOffer = calculatePlanB(1000, 2);
+    const shortOffer = calculatePlanB(2000, 2);
     expect(shortOffer.ltvRatio).toBe(0.59);
-    expect(shortOffer.principal).toBe(590);
-    expect(shortOffer.fee).toBe(80); // 590 * 0.01 * 2 = 12 < 80 -> floor 80
-    expect(shortOffer.repaymentDue).toBe(670);
+    expect(shortOffer.principal).toBe(1180);
+    expect(shortOffer.fee).toBe(100); // 1180 * 0.01 * 2 = 24 < 100 -> floor 100
+    expect(shortOffer.repaymentDue).toBe(1280);
 
     const longOffer = calculatePlanB(10000, 20);
     expect(longOffer.ltvRatio).toBe(0.5);
@@ -75,7 +86,7 @@ describe("Pricing Engine — Plan B", () => {
   });
 
   it("rejects out-of-range inputs", () => {
-    expect(() => calculateLoanOffer(499, 7, "PLAN_A")).toThrow();
+    expect(() => calculateLoanOffer(1999, 7, "PLAN_A")).toThrow();
     expect(() => calculateLoanOffer(5000, 0, "PLAN_B")).toThrow();
     expect(() => calculateLoanOffer(5000, 31, "PLAN_A")).toThrow();
     expect(() => calculateLoanOffer(5000, 7.5, "PLAN_A")).toThrow();
@@ -214,11 +225,81 @@ describe("Zod Validation Guards", () => {
     expect(traversalPayload.success).toBe(false);
   });
 
+  it("allows up to 4 images and rejects 5 images", () => {
+    const fourImages = createLoanSchema.safeParse({
+      ...validPayload,
+      images: [
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+      ],
+    });
+    expect(fourImages.success).toBe(true);
+
+    const fiveImages = createLoanSchema.safeParse({
+      ...validPayload,
+      images: [
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+        validPayload.imageData,
+      ],
+    });
+    expect(fiveImages.success).toBe(false);
+  });
+
   it("rejects negative resale prices", () => {
     const badPrice = moveToStoreSchema.safeParse({
       itemId: 1,
       resalePrice: -50,
     });
     expect(badPrice.success).toBe(false);
+  });
+
+  it("validates accepted item types cleanly", () => {
+    const validCatalogItem = createAcceptedItemSchema.safeParse({
+      name: "Wireless Earbuds",
+      category: "Audio",
+    });
+    expect(validCatalogItem.success).toBe(true);
+
+    const invalidEmpty = createAcceptedItemSchema.safeParse({
+      name: "",
+      category: "A",
+    });
+    expect(invalidEmpty.success).toBe(false);
+
+    for (const item of DEFAULT_ACCEPTED_ITEMS) {
+      expect(item.name.trim().length).toBeGreaterThanOrEqual(2);
+      expect(item.category.trim().length).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
+describe("Public Config & Contact Formatting", () => {
+  it("normalizes and formats Sri Lankan WhatsApp numbers cleanly", () => {
+    expect(normalizeWhatsAppPhone("0742959366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("742959366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("+94 074 295 9366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("0094742959366")).toBe("94742959366");
+    expect(normalizeWhatsAppPhone("94742959366")).toBe("94742959366");
+
+    expect(formatPhoneDisplay("0742959366")).toBe("+94 74 295 9366");
+    expect(formatPhoneDisplay("94771234567")).toBe("+94 77 123 4567");
+    expect(formatPhoneDisplay("")).toBe("Not configured");
+
+    expect(buildWhatsAppUrl("0742959366", "Hi")).toBe(
+      "https://wa.me/94742959366?text=Hi"
+    );
+  });
+
+  it("provides University of Moratuwa and CashDrop defaults", () => {
+    const cfg = getPublicSiteConfig();
+    expect(cfg.universityName).toBeTruthy();
+    expect(cfg.brandName).toBeTruthy();
+    expect(cfg.minAssetValueLkr).toBeGreaterThanOrEqual(100);
+    expect(cfg.maxLoanDays).toBeGreaterThanOrEqual(cfg.minLoanDays);
   });
 });

@@ -61,7 +61,7 @@ Two-table design (`items` + `stored_objects`) with PostgreSQL enums, composite i
 
 ## 3. Mathematical Pricing & Capital Pool Formulas (`src/lib/pricing.ts`)
 
-Given Estimated Second-Hand Value $V \ge 500$ (LKR) and Loan Duration $D \in \{1, \dots, 30\}$ (Days):
+Given Estimated Second-Hand Value $V \ge 2000$ (LKR) and Loan Duration $D \in \{1, \dots, 30\}$ (Days):
 
 ### Plan A — Max Cash Today
 - **Principal:** $P = \text{round}(V \times 0.55)$
@@ -69,19 +69,19 @@ Given Estimated Second-Hand Value $V \ge 500$ (LKR) and Loan Duration $D \in \{1
   - $1 \le D \le 7 \implies 1.0\%$ ($0.010$)
   - $8 \le D \le 14 \implies 1.2\%$ ($0.012$)
   - $15 \le D \le 30 \implies 1.5\%$ ($0.015$)
-- **Service Fee:** $F = \max(80,\ \text{round}(P \times r_A(D) \times D))$
+- **Service Fee:** $F = \max(100,\ \text{round}(P \times r_A(D) \times D))$
 - **Agreed Repayment Due:** $R = P + F$
 
 ### Plan B — Easy Flat Payback (Dynamic Time-Adjusted LTV)
 - **Adjusted LTV:** $\text{LTV}(D) = \max(0.40,\ 0.60 - 0.005 \times D)$
 - **Principal:** $P = \text{round}(V \times \text{LTV}(D))$
-- **Service Fee:** $F = \max(80,\ \text{round}(P \times 0.01 \times D))$
+- **Service Fee:** $F = \max(100,\ \text{round}(P \times 0.01 \times D))$
 - **Agreed Repayment Due:** $R = P + F$
 
 ### Loan Extension Formula (`extraDays` $\in \{1, \dots, 30\}$)
 - $D_{\text{new}} = D_{\text{current}} + \text{extraDays}$
 - $r = r_A(D_{\text{new}})$ for Plan A, or $0.01$ for Plan B
-- $F_{\text{new}} = \max(80,\ \text{round}(P \times r \times D_{\text{new}}))$
+- $F_{\text{new}} = \max(100,\ \text{round}(P \times r \times D_{\text{new}}))$
 - $R_{\text{new}} = \max(R_{\text{current}},\ P + F_{\text{new}})$
 - $\text{dueDate}_{\text{new}} = \text{dueDate}_{\text{current}} + \text{extraDays} \times 86{,}400{,}000\text{ ms}$
 

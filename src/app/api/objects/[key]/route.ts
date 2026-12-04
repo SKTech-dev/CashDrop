@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { items } from "@/db/schema";
@@ -23,15 +23,20 @@ export async function GET(
   const [itemRow] = await db
     .select({ status: items.status })
     .from(items)
-    .where(eq(items.imageData, objectUrl));
+    .where(
+      or(
+        eq(items.imageData, objectUrl),
+        sql`${objectUrl} = ANY(${items.galleryImages})`
+      )
+    );
 
   if (!itemRow) {
     return new NextResponse("Not Found", { status: 404 });
   }
 
-  const isPublicForSale = itemRow.status === "FOR_SALE";
+  const isPublicAsset = itemRow.status === "FOR_SALE";
 
-  if (!isPublicForSale) {
+  if (!isPublicAsset) {
     const session = await getAdminSession();
     if (!session) {
       return new NextResponse("Not Found", { status: 404 });
@@ -50,7 +55,7 @@ export async function GET(
       "Content-Length": String(stored.sizeBytes),
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": isPublicForSale
+      "Cache-Control": isPublicAsset
         ? "public, max-age=3600, stale-while-revalidate=86400"
         : "private, no-store",
     },

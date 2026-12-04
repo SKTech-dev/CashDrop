@@ -328,6 +328,14 @@ export function LoanManager({
                                       ? "Plan A"
                                       : "Plan B"}
                                   </Badge>
+                                  {loan.images.length > 1 && (
+                                    <Badge
+                                      variant="outline"
+                                      className="font-mono text-[10px]"
+                                    >
+                                      {loan.images.length} photos
+                                    </Badge>
+                                  )}
                                 </div>
                                 <p className="mt-1 font-medium text-slate-900">
                                   {loan.itemName}
@@ -476,12 +484,22 @@ export function LoanManager({
                                 className="size-10 shrink-0 rounded-md border object-cover"
                               />
                               <div>
-                                <Badge
-                                  variant="outline"
-                                  className="font-mono text-[11px]"
-                                >
-                                  {item.loanCode}
-                                </Badge>
+                                <div className="flex items-center gap-1.5">
+                                  <Badge
+                                    variant="outline"
+                                    className="font-mono text-[11px]"
+                                  >
+                                    {item.loanCode}
+                                  </Badge>
+                                  {item.images.length > 1 && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="font-mono text-[10px]"
+                                    >
+                                      {item.images.length} photos
+                                    </Badge>
+                                  )}
+                                </div>
                                 <p className="mt-0.5 font-medium text-slate-900">
                                   {item.itemName}
                                 </p>

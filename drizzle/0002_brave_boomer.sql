@@ -1,0 +1,1 @@
+ALTER TABLE "items" ADD COLUMN "gallery_images" text[] DEFAULT ARRAY[]::text[] NOT NULL;

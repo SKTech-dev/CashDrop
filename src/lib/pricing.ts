@@ -1,12 +1,16 @@
+import { getPublicSiteConfig, normalizeWhatsAppPhone } from "./config";
+
 export type LoanPlanType = "PLAN_A" | "PLAN_B";
 export type LoanItemStatus = "ACTIVE" | "REPAID" | "FOR_SALE" | "SOLD";
 
-export const MIN_ASSET_VALUE_LKR = 500;
-export const MIN_LOAN_DAYS = 1;
-export const MAX_LOAN_DAYS = 30;
-export const MIN_FEE_LKR = 80;
-export const DEFAULT_INITIAL_POOL_LKR = 20000;
-export const DEFAULT_RESALE_DISCOUNT_RATIO = 0.75;
+const _initialCfg = getPublicSiteConfig();
+
+export const MIN_ASSET_VALUE_LKR = _initialCfg.minAssetValueLkr;
+export const MIN_LOAN_DAYS = _initialCfg.minLoanDays;
+export const MAX_LOAN_DAYS = _initialCfg.maxLoanDays;
+export const MIN_FEE_LKR = _initialCfg.minFeeLkr;
+export const DEFAULT_INITIAL_POOL_LKR = _initialCfg.initialPoolLkr;
+export const DEFAULT_RESALE_DISCOUNT_RATIO = _initialCfg.resaleDiscountRatio;
 
 const MS_PER_DAY = 86_400_000;
 
@@ -62,45 +66,52 @@ export function assertValidLoanInputs(
   estimatedValue: number,
   days: number
 ): void {
-  if (!Number.isFinite(estimatedValue) || estimatedValue < MIN_ASSET_VALUE_LKR) {
+  const cfg = getPublicSiteConfig();
+  if (!Number.isFinite(estimatedValue) || estimatedValue < cfg.minAssetValueLkr) {
     throw new RangeError(
-      `Estimated asset value must be at least LKR ${MIN_ASSET_VALUE_LKR}.`
+      `Estimated asset value must be at least LKR ${cfg.minAssetValueLkr}.`
     );
   }
   if (
     !Number.isInteger(days) ||
-    days < MIN_LOAN_DAYS ||
-    days > MAX_LOAN_DAYS
+    days < cfg.minLoanDays ||
+    days > cfg.maxLoanDays
   ) {
     throw new RangeError(
-      `Loan duration must be an integer between ${MIN_LOAN_DAYS} and ${MAX_LOAN_DAYS} days.`
+      `Loan duration must be an integer between ${cfg.minLoanDays} and ${cfg.maxLoanDays} days.`
     );
   }
 }
 
 export function getPlanADailyRate(days: number): number {
+  const cfg = getPublicSiteConfig();
   if (days <= 7) {
-    return 0.01;
+    return cfg.planARateTier1;
   }
   if (days <= 14) {
-    return 0.012;
+    return cfg.planARateTier2;
   }
-  return 0.015;
+  return cfg.planARateTier3;
 }
 
 export function getPlanBAdjustedLtv(days: number): number {
-  return Math.max(0.4, Number((0.6 - 0.005 * days).toFixed(6)));
+  const cfg = getPublicSiteConfig();
+  return Math.max(
+    cfg.planBMinLtv,
+    Number((cfg.planBBaseLtv - cfg.planBLtvDecay * days).toFixed(6))
+  );
 }
 
 export function calculatePlanA(
   estimatedValue: number,
   days: number
 ): LoanOffer {
+  const cfg = getPublicSiteConfig();
   assertValidLoanInputs(estimatedValue, days);
-  const ltvRatio = 0.55;
+  const ltvRatio = cfg.planALtv;
   const principal = Math.round(estimatedValue * ltvRatio);
   const dailyRate = getPlanADailyRate(days);
-  const fee = Math.max(MIN_FEE_LKR, Math.round(principal * dailyRate * days));
+  const fee = Math.max(cfg.minFeeLkr, Math.round(principal * dailyRate * days));
   const repaymentDue = principal + fee;
 
   return {
@@ -119,11 +130,12 @@ export function calculatePlanB(
   estimatedValue: number,
   days: number
 ): LoanOffer {
+  const cfg = getPublicSiteConfig();
   assertValidLoanInputs(estimatedValue, days);
   const ltvRatio = getPlanBAdjustedLtv(days);
   const principal = Math.round(estimatedValue * ltvRatio);
-  const dailyRate = 0.01;
-  const fee = Math.max(MIN_FEE_LKR, Math.round(principal * dailyRate * days));
+  const dailyRate = cfg.planBDailyRate;
+  const fee = Math.max(cfg.minFeeLkr, Math.round(principal * dailyRate * days));
   const repaymentDue = principal + fee;
 
   return {
@@ -151,8 +163,15 @@ export function calculateLoanOffer(
 export function calculateLoanExtension(
   input: LoanExtensionInput
 ): LoanExtensionResult {
-  if (!Number.isInteger(input.extraDays) || input.extraDays < 1 || input.extraDays > 30) {
-    throw new RangeError("Extra days must be an integer between 1 and 30.");
+  const cfg = getPublicSiteConfig();
+  if (
+    !Number.isInteger(input.extraDays) ||
+    input.extraDays < 1 ||
+    input.extraDays > cfg.maxLoanDays
+  ) {
+    throw new RangeError(
+      `Extra days must be an integer between 1 and ${cfg.maxLoanDays}.`
+    );
   }
   if (!Number.isInteger(input.currentDays) || input.currentDays < 1) {
     throw new RangeError("Current loan days must be a positive integer.");
@@ -163,9 +182,11 @@ export function calculateLoanExtension(
 
   const newTotalDays = input.currentDays + input.extraDays;
   const dailyRate =
-    input.planType === "PLAN_A" ? getPlanADailyRate(newTotalDays) : 0.01;
+    input.planType === "PLAN_A"
+      ? getPlanADailyRate(newTotalDays)
+      : cfg.planBDailyRate;
   const newTotalFee = Math.max(
-    MIN_FEE_LKR,
+    cfg.minFeeLkr,
     Math.round(input.cashGiven * dailyRate * newTotalDays)
   );
   const newRepaymentDue = Math.max(
@@ -188,15 +209,16 @@ export function calculateLoanExtension(
 }
 
 export function calculateSuggestedResalePrice(estimatedValue: number): number {
+  const cfg = getPublicSiteConfig();
   if (!Number.isFinite(estimatedValue) || estimatedValue <= 0) {
     return 0;
   }
-  return Math.round(estimatedValue * DEFAULT_RESALE_DISCOUNT_RATIO);
+  return Math.round(estimatedValue * cfg.resaleDiscountRatio);
 }
 
 export function calculateCapitalPoolMetrics(
   records: readonly PoolCalculationItem[],
-  initialPool: number = DEFAULT_INITIAL_POOL_LKR
+  initialPool: number = getInitialPoolFromEnv()
 ): CapitalPoolMetrics {
   let cashLockedActive = 0;
   let cashTiedForSale = 0;
@@ -253,18 +275,10 @@ export function formatLkr(amount: number): string {
 }
 
 export function buildWhatsAppUrl(phone: string, text: string): string {
-  const sanitizedPhone = phone.replace(/\D/g, "");
+  const sanitizedPhone = normalizeWhatsAppPhone(phone);
   return `https://wa.me/${sanitizedPhone}?text=${encodeURIComponent(text)}`;
 }
 
 export function getInitialPoolFromEnv(): number {
-  const raw = process.env.NEXT_PUBLIC_INITIAL_POOL_LKR;
-  if (!raw) {
-    return DEFAULT_INITIAL_POOL_LKR;
-  }
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return DEFAULT_INITIAL_POOL_LKR;
-  }
-  return parsed;
+  return getPublicSiteConfig().initialPoolLkr;
 }

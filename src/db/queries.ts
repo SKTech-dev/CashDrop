@@ -2,6 +2,7 @@ import "server-only";
 
 import { asc, desc, eq } from "drizzle-orm";
 import { requireAdminSession } from "@/lib/auth";
+import { DEFAULT_ACCEPTED_ITEMS } from "@/lib/default-accepted-items";
 import {
   calculateCapitalPoolMetrics,
   formatLoanId,
@@ -11,7 +12,7 @@ import {
   type LoanPlanType,
 } from "@/lib/pricing";
 import { getDb, isDatabaseConfigured } from "./index";
-import { items } from "./schema";
+import { acceptedItems, items } from "./schema";
 
 export interface PublicStoreItem {
   id: number;
@@ -19,6 +20,7 @@ export interface PublicStoreItem {
   itemName: string;
   conditionNotes: string;
   imageData: string;
+  images: string[];
   resalePrice: number;
 }
 
@@ -29,6 +31,7 @@ export interface AdminItemDTO {
   itemName: string;
   conditionNotes: string;
   imageData: string;
+  images: string[];
   estimatedValue: number;
   planType: LoanPlanType;
   days: number;
@@ -54,6 +57,10 @@ export interface AdminDashboardData {
 export function serializeAdminItem(
   row: typeof items.$inferSelect
 ): AdminItemDTO {
+  const images =
+    row.galleryImages && row.galleryImages.length > 0
+      ? row.galleryImages
+      : [row.imageData];
   return {
     id: row.id,
     loanCode: formatLoanId(row.id),
@@ -61,6 +68,7 @@ export function serializeAdminItem(
     itemName: row.itemName,
     conditionNotes: row.conditionNotes,
     imageData: row.imageData,
+    images,
     estimatedValue: row.estimatedValue,
     planType: row.planType,
     days: row.days,
@@ -96,6 +104,7 @@ export async function getPublicForSaleItems(): Promise<{
         itemName: items.itemName,
         conditionNotes: items.conditionNotes,
         imageData: items.imageData,
+        galleryImages: items.galleryImages,
         resalePrice: items.resalePrice,
       })
       .from(items)
@@ -106,14 +115,21 @@ export async function getPublicForSaleItems(): Promise<{
       dbConfigured: true,
       items: rows
         .filter((row) => row.resalePrice !== null && row.resalePrice > 0)
-        .map((row) => ({
-          id: row.id,
-          loanCode: formatLoanId(row.id),
-          itemName: row.itemName,
-          conditionNotes: row.conditionNotes,
-          imageData: row.imageData,
-          resalePrice: row.resalePrice ?? 0,
-        })),
+        .map((row) => {
+          const images =
+            row.galleryImages && row.galleryImages.length > 0
+              ? row.galleryImages
+              : [row.imageData];
+          return {
+            id: row.id,
+            loanCode: formatLoanId(row.id),
+            itemName: row.itemName,
+            conditionNotes: row.conditionNotes,
+            imageData: row.imageData,
+            images,
+            resalePrice: row.resalePrice ?? 0,
+          };
+        }),
     };
   } catch (err) {
     console.error("Failed to load public thrift items:", err);
@@ -174,4 +190,71 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     forSaleItems,
     historyItems,
   };
+}
+
+export interface AcceptedItemDTO {
+  id: number;
+  name: string;
+  category: string;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export function serializeAcceptedItem(
+  row: typeof acceptedItems.$inferSelect
+): AcceptedItemDTO {
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    isActive: row.isActive,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function getDefaultAcceptedItemsFallback(): AcceptedItemDTO[] {
+  const nowIso = new Date().toISOString();
+  return DEFAULT_ACCEPTED_ITEMS.map((item, idx) => ({
+    id: -(idx + 1),
+    name: item.name,
+    category: item.category,
+    isActive: true,
+    updatedAt: nowIso,
+  }));
+}
+
+export async function getPublicAcceptedItems(): Promise<AcceptedItemDTO[]> {
+  if (!isDatabaseConfigured()) {
+    return getDefaultAcceptedItemsFallback();
+  }
+
+  try {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(acceptedItems)
+      .where(eq(acceptedItems.isActive, true))
+      .orderBy(asc(acceptedItems.category), asc(acceptedItems.name));
+
+    return rows.map(serializeAcceptedItem);
+  } catch (err) {
+    console.error("Failed to load public accepted items:", err);
+    return getDefaultAcceptedItemsFallback();
+  }
+}
+
+export async function getAdminAcceptedItems(): Promise<AcceptedItemDTO[]> {
+  await requireAdminSession();
+
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(acceptedItems)
+    .orderBy(asc(acceptedItems.category), asc(acceptedItems.name));
+
+  return rows.map(serializeAcceptedItem);
 }

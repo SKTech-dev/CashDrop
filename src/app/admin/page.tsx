@@ -2,20 +2,25 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   AlertTriangle,
+  ClipboardList,
   ExternalLink,
+  ListChecks,
   LogOut,
   ShieldCheck,
-  Wallet,
 } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
+import { AcceptedItemsManager } from "@/components/admin/accepted-items-manager";
 import { CapitalPoolBar } from "@/components/admin/capital-pool-bar";
 import { LoanManager } from "@/components/admin/loan-manager";
 import { NewLoanSheet } from "@/components/admin/new-loan-sheet";
+import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getAdminDashboardData } from "@/db/queries";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getAdminAcceptedItems, getAdminDashboardData } from "@/db/queries";
 import { getAdminSession } from "@/lib/auth";
+import { getPublicSiteConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +30,13 @@ export default async function AdminDashboardPage() {
     redirect("/login");
   }
 
-  const { dbConfigured, metrics, activeLoans, forSaleItems, historyItems } =
-    await getAdminDashboardData();
+  const [
+    { dbConfigured, metrics, activeLoans, forSaleItems, historyItems },
+    acceptedItems,
+  ] = await Promise.all([getAdminDashboardData(), getAdminAcceptedItems()]);
 
-  const brandName =
-    process.env.NEXT_PUBLIC_BRAND_NAME || "Campus Vault & Thrift";
+  const config = getPublicSiteConfig();
+  const brandName = config.brandName;
 
   return (
     <div className="min-h-screen bg-slate-50/70">
@@ -37,9 +44,7 @@ export default async function AdminDashboardPage() {
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Wallet className="size-4" />
-            </div>
+            <CashDropLogo className="size-9 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm font-bold tracking-tight text-slate-900">
@@ -102,11 +107,50 @@ export default async function AdminDashboardPage() {
 
         <CapitalPoolBar metrics={metrics} />
 
-        <LoanManager
-          activeLoans={activeLoans}
-          forSaleItems={forSaleItems}
-          historyItems={historyItems}
-        />
+        <Tabs defaultValue="loans" className="space-y-4">
+          <div className="overflow-x-auto border-b border-slate-200">
+            <TabsList
+              variant="line"
+              className="h-11 w-fit justify-start gap-2 rounded-none bg-transparent p-0 sm:gap-4"
+            >
+              <TabsTrigger
+                value="loans"
+                className="flex-none gap-2 rounded-none px-2.5 py-2 text-sm font-semibold data-active:text-emerald-700 after:bottom-0 after:bg-emerald-600"
+              >
+                <ClipboardList className="size-4" />
+                Loan &amp; Inventory Manager
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {activeLoans.length + forSaleItems.length + historyItems.length}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger
+                value="accepted-items"
+                className="flex-none gap-2 rounded-none px-2.5 py-2 text-sm font-semibold data-active:text-emerald-700 after:bottom-0 after:bg-emerald-600"
+              >
+                <ListChecks className="size-4" />
+                Accepted Items
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {acceptedItems.length}
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="loans" className="mt-0">
+            <LoanManager
+              activeLoans={activeLoans}
+              forSaleItems={forSaleItems}
+              historyItems={historyItems}
+            />
+          </TabsContent>
+
+          <TabsContent value="accepted-items" className="mt-0">
+            <AcceptedItemsManager
+              items={acceptedItems}
+              dbConfigured={dbConfigured}
+            />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
