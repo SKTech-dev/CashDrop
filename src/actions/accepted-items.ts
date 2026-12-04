@@ -7,7 +7,6 @@ import { serializeAcceptedItem, type AcceptedItemDTO } from "@/db/queries";
 import { acceptedItems } from "@/db/schema";
 import { requireAdminSession } from "@/lib/auth";
 import { DEFAULT_ACCEPTED_ITEMS } from "@/lib/default-accepted-items";
-import { uploadCollateralImageFromDataUrl } from "@/lib/object-store";
 import {
   acceptedItemIdSchema,
   createAcceptedItemSchema,
@@ -19,17 +18,9 @@ import type { ActionResult } from "./loans";
 function ensureDbReady(): void {
   if (!isDatabaseConfigured()) {
     throw new Error(
-      "Database is not configured. Set DATABASE_URL before modifying the Price Guide."
+      "Database is not configured. Set DATABASE_URL before modifying accepted items."
     );
   }
-}
-
-async function resolveCatalogImageUrl(rawImageUrl: string): Promise<string> {
-  if (rawImageUrl.startsWith("data:image/")) {
-    const uploaded = await uploadCollateralImageFromDataUrl(rawImageUrl);
-    return uploaded.url;
-  }
-  return rawImageUrl;
 }
 
 export async function createAcceptedItemAction(
@@ -48,7 +39,6 @@ export async function createAcceptedItemAction(
     }
 
     const input = parsed.data;
-    const imageUrl = await resolveCatalogImageUrl(input.imageUrl);
     const now = new Date();
 
     const db = getDb();
@@ -57,9 +47,6 @@ export async function createAcceptedItemAction(
       .values({
         name: input.name,
         category: input.category,
-        estimatedValue: input.estimatedValue,
-        conditionNotes: input.conditionNotes,
-        imageUrl,
         isActive: input.isActive,
         createdAt: now,
         updatedAt: now,
@@ -98,7 +85,6 @@ export async function updateAcceptedItemAction(
     }
 
     const input = parsed.data;
-    const imageUrl = await resolveCatalogImageUrl(input.imageUrl);
 
     const db = getDb();
     const [updated] = await db
@@ -106,9 +92,6 @@ export async function updateAcceptedItemAction(
       .set({
         name: input.name,
         category: input.category,
-        estimatedValue: input.estimatedValue,
-        conditionNotes: input.conditionNotes,
-        imageUrl,
         isActive: input.isActive,
         updatedAt: new Date(),
       })
@@ -116,7 +99,7 @@ export async function updateAcceptedItemAction(
       .returning();
 
     if (!updated) {
-      return { ok: false, error: "Price guide item not found." };
+      return { ok: false, error: "Accepted item not found." };
     }
 
     revalidatePath("/");
@@ -157,7 +140,7 @@ export async function toggleAcceptedItemActiveAction(
       .returning();
 
     if (!updated) {
-      return { ok: false, error: "Price guide item not found." };
+      return { ok: false, error: "Accepted item not found." };
     }
 
     revalidatePath("/");
@@ -194,7 +177,7 @@ export async function deleteAcceptedItemAction(
       .returning({ id: acceptedItems.id });
 
     if (!deleted) {
-      return { ok: false, error: "Price guide item not found." };
+      return { ok: false, error: "Accepted item not found." };
     }
 
     revalidatePath("/");
@@ -225,7 +208,7 @@ export async function seedDefaultAcceptedItemsAction(): Promise<
     if (existing.length > 0) {
       return {
         ok: false,
-        error: "Price guide already contains items.",
+        error: "Accepted items list already contains items.",
       };
     }
 
@@ -234,7 +217,8 @@ export async function seedDefaultAcceptedItemsAction(): Promise<
       .insert(acceptedItems)
       .values(
         DEFAULT_ACCEPTED_ITEMS.map((item) => ({
-          ...item,
+          name: item.name,
+          category: item.category,
           isActive: true,
           createdAt: now,
           updatedAt: now,
@@ -251,7 +235,7 @@ export async function seedDefaultAcceptedItemsAction(): Promise<
       error:
         err instanceof Error
           ? err.message
-          : "Failed to seed default price guide.",
+          : "Failed to seed default accepted items.",
     };
   }
 }

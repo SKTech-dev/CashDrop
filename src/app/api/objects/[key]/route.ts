@@ -1,7 +1,7 @@
 import { eq, or, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, isDatabaseConfigured } from "@/db";
-import { acceptedItems, items } from "@/db/schema";
+import { items } from "@/db/schema";
 import { getAdminSession } from "@/lib/auth";
 import { getStoredObject, isValidObjectKey } from "@/lib/object-store";
 
@@ -20,9 +20,6 @@ export async function GET(
   const db = getDb();
   const objectUrl = `/api/objects/${key}`;
 
-  let isPublicAsset = false;
-  let foundInCatalogOrLoans = false;
-
   const [itemRow] = await db
     .select({ status: items.status })
     .from(items)
@@ -33,24 +30,11 @@ export async function GET(
       )
     );
 
-  if (itemRow) {
-    foundInCatalogOrLoans = true;
-    isPublicAsset = itemRow.status === "FOR_SALE";
-  } else {
-    const [catalogRow] = await db
-      .select({ isActive: acceptedItems.isActive })
-      .from(acceptedItems)
-      .where(eq(acceptedItems.imageUrl, objectUrl));
-
-    if (catalogRow) {
-      foundInCatalogOrLoans = true;
-      isPublicAsset = catalogRow.isActive;
-    }
-  }
-
-  if (!foundInCatalogOrLoans) {
+  if (!itemRow) {
     return new NextResponse("Not Found", { status: 404 });
   }
+
+  const isPublicAsset = itemRow.status === "FOR_SALE";
 
   if (!isPublicAsset) {
     const session = await getAdminSession();

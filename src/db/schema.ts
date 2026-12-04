@@ -98,11 +98,6 @@ export const acceptedItems = pgTable(
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
     category: text("category").notNull(),
-    estimatedValue: integer("estimated_value").notNull(),
-    conditionNotes: text("condition_notes").notNull(),
-    imageUrl: text("image_url")
-      .notNull()
-      .default("/images/default-item.svg"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

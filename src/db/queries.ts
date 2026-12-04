@@ -196,9 +196,6 @@ export interface AcceptedItemDTO {
   id: number;
   name: string;
   category: string;
-  estimatedValue: number;
-  conditionNotes: string;
-  imageUrl: string;
   isActive: boolean;
   updatedAt: string;
 }
@@ -210,9 +207,6 @@ export function serializeAcceptedItem(
     id: row.id,
     name: row.name,
     category: row.category,
-    estimatedValue: row.estimatedValue,
-    conditionNotes: row.conditionNotes,
-    imageUrl: row.imageUrl,
     isActive: row.isActive,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -224,9 +218,6 @@ function getDefaultAcceptedItemsFallback(): AcceptedItemDTO[] {
     id: -(idx + 1),
     name: item.name,
     category: item.category,
-    estimatedValue: item.estimatedValue,
-    conditionNotes: item.conditionNotes,
-    imageUrl: item.imageUrl,
     isActive: true,
     updatedAt: nowIso,
   }));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -34,7 +34,6 @@ import {
 
 export interface CalculatorPresetSelection {
   name: string;
-  value: number;
   nonce: number;
 }
 
@@ -57,12 +56,6 @@ export function LoanCalculator({
     Math.min(config.maxLoanDays, Math.max(config.minLoanDays, config.sampleDays))
   );
   const [selectedPlan, setSelectedPlan] = useState<LoanPlanType>("PLAN_A");
-
-  useEffect(() => {
-    if (selectedPreset) {
-      setRawValue(String(selectedPreset.value));
-    }
-  }, [selectedPreset]);
 
   const parsedValue = Number.parseInt(rawValue, 10);
   const isValidValue =
@@ -88,7 +81,7 @@ export function LoanCalculator({
 
   const whatsAppHref = useMemo(() => {
     const itemLine = selectedPreset
-      ? `Item: ${selectedPreset.name} (Standard guide value ${formatLkr(selectedPreset.value)})`
+      ? `Item: ${selectedPreset.name} (I'll attach a photo & price proof here)`
       : `Item details: [Write item name & condition here]`;
     const message = [
       `Hi ${config.brandName}! I'm a ${config.universityName} student requesting a collateral loan quote:`,
@@ -138,7 +131,7 @@ export function LoanCalculator({
                 variant="secondary"
                 className="gap-1.5 bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
               >
-                Selected from Price Guide: {selectedPreset.name}
+                Selected item: {selectedPreset.name}
                 {onClearPreset && (
                   <button
                     type="button"

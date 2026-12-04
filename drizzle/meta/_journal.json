@@ -29,6 +29,13 @@
       "when": 1796130477286,
       "tag": "0003_bumpy_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796205727641,
+      "tag": "0004_daffy_queen_noir",
+      "breakpoints": true
     }
   ]
 }

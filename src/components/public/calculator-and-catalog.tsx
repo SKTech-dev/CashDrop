@@ -24,7 +24,6 @@ export function CalculatorAndCatalog({
   function handleSelectItem(item: AcceptedItemDTO) {
     setSelectedPreset({
       name: item.name,
-      value: item.estimatedValue,
       nonce: Date.now(),
     });
     const el = document.getElementById("calculator");
