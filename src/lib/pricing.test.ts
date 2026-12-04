@@ -4,6 +4,7 @@ import {
   getPublicSiteConfig,
   normalizeWhatsAppPhone,
 } from "./config";
+import { DEFAULT_ACCEPTED_ITEMS } from "./default-accepted-items";
 import {
   buildWhatsAppUrl,
   calculateCapitalPoolMetrics,
@@ -257,22 +258,23 @@ describe("Zod Validation Guards", () => {
     expect(badPrice.success).toBe(false);
   });
 
-  it("validates Price Guide accepted items cleanly", () => {
+  it("validates accepted item types cleanly", () => {
     const validCatalogItem = createAcceptedItemSchema.safeParse({
-      name: "Casio fx-991EX Scientific Calculator",
-      category: "Calculators",
-      estimatedValue: 5000,
-      conditionNotes: "Original Casio only, working display & cover.",
+      name: "Wireless Earbuds",
+      category: "Audio",
     });
     expect(validCatalogItem.success).toBe(true);
 
-    const belowMinValue = createAcceptedItemSchema.safeParse({
-      name: "Cheap Item",
-      category: "Calculators",
-      estimatedValue: 1500,
-      conditionNotes: "Below LKR 2000 min",
+    const invalidEmpty = createAcceptedItemSchema.safeParse({
+      name: "",
+      category: "A",
     });
-    expect(belowMinValue.success).toBe(false);
+    expect(invalidEmpty.success).toBe(false);
+
+    for (const item of DEFAULT_ACCEPTED_ITEMS) {
+      expect(item.name.trim().length).toBeGreaterThanOrEqual(2);
+      expect(item.category.trim().length).toBeGreaterThanOrEqual(2);
+    }
   });
 });
 

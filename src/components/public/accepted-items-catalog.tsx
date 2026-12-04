@@ -3,8 +3,11 @@
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
-  Cpu,
+  BadgeCheck,
+  CheckCircle2,
+  ListChecks,
   MessageCircle,
+  ReceiptText,
   Search,
   ShieldCheck,
   X,
@@ -15,14 +18,11 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { PublicSiteConfig } from "@/lib/config";
-import { DEFAULT_ACCEPTED_ITEM_IMAGE } from "@/lib/default-accepted-items";
 import { buildWhatsAppUrl, formatLkr } from "@/lib/pricing";
 
 interface AcceptedItemsCatalogProps {
@@ -31,8 +31,6 @@ interface AcceptedItemsCatalogProps {
   onSelectItem: (item: AcceptedItemDTO) => void;
 }
 
-const INITIAL_VISIBLE_COUNT = 6;
-
 export function AcceptedItemsCatalog({
   items,
   config,
@@ -40,7 +38,6 @@ export function AcceptedItemsCatalog({
 }: AcceptedItemsCatalogProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("All");
-  const [showAll, setShowAll] = useState(false);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(items.map((item) => item.category)));
@@ -60,25 +57,30 @@ export function AcceptedItemsCatalog({
       }
       return (
         item.name.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        item.conditionNotes.toLowerCase().includes(query)
+        item.category.toLowerCase().includes(query)
       );
     });
   }, [activeCategory, items, searchQuery]);
 
-  const isFiltering =
-    searchQuery.trim().length > 0 || activeCategory !== "All";
-  const visibleItems =
-    isFiltering || showAll
-      ? filteredItems
-      : filteredItems.slice(0, INITIAL_VISIBLE_COUNT);
+  const groupedByCategory = useMemo(() => {
+    const map = new Map<string, AcceptedItemDTO[]>();
+    for (const item of filteredItems) {
+      const existing = map.get(item.category);
+      if (existing) {
+        existing.push(item);
+      } else {
+        map.set(item.category, [item]);
+      }
+    }
+    return Array.from(map.entries());
+  }, [filteredItems]);
 
   const customInquiryHref = config.adminWhatsapp
     ? buildWhatsAppUrl(
         config.adminWhatsapp,
-        `Hi ${config.brandName}! I'm a ${config.universityName} student. My item (${
-          searchQuery.trim() || "not in price guide"
-        }) isn't listed — can you give me a standard valuation?`
+        `Hi ${config.brandName}! I'm a ${config.universityName} student. Can you check my item (${
+          searchQuery.trim() || "item photo & price proof attached"
+        }) for a loan quote?`
       )
     : "#calculator";
 
@@ -87,22 +89,79 @@ export function AcceptedItemsCatalog({
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div className="space-y-1.5">
           <Badge variant="outline" className="gap-1.5 font-medium">
-            <Cpu className="size-3.5 text-indigo-600" />
-            Searchable Standard Price Guide
+            <ListChecks className="size-3.5 text-indigo-600" />
+            Accepted Items &amp; Valuation Policy
           </Badge>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Accepted {config.universityShortName} Gear &amp; Valuations
+            What You Can Pawn at {config.brandName}
           </h2>
           <p className="max-w-2xl text-sm text-slate-600">
-            Search your item below to see its exact standard valuation. Listed
-            amounts apply to clean, original, fully working units verified with
-            your {config.universityName} Student ID.
+            We accept clean, working {config.universityShortName} student gear
+            whose real Sri Lankan market price can be verified — starting at{" "}
+            {formatLkr(config.minAssetValueLkr)} second-hand value.
           </p>
         </div>
         <Badge variant="secondary" className="w-fit font-mono text-xs">
           Min Asset Value: {formatLkr(config.minAssetValueLkr)}
         </Badge>
       </div>
+
+      {/* How We Verify Real Pricing Policy Callout */}
+      <Card className="border-emerald-200/80 bg-emerald-50/40">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
+            <ShieldCheck className="size-4 text-emerald-700" />
+            How We Verify Real Pricing (No Fixed Price List Needed)
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 text-xs sm:grid-cols-3">
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200/70 bg-white/90 p-3">
+            <ReceiptText className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+            <div className="space-y-1">
+              <p className="font-semibold text-slate-900">
+                1. Provable Real Market Price
+              </p>
+              <p className="leading-relaxed text-slate-600">
+                We value your item using your purchase bill, Daraz order history,
+                or live Sri Lankan market listings —{" "}
+                <span className="font-medium text-slate-800">
+                  printed box MRP stickers are not used
+                </span>{" "}
+                as final value.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200/70 bg-white/90 p-3">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+            <div className="space-y-1">
+              <p className="font-semibold text-slate-900">
+                2. Working Condition · Min {formatLkr(config.minAssetValueLkr)}
+              </p>
+              <p className="leading-relaxed text-slate-600">
+                Items must be clean and fully working at handoff (with essential
+                charger/cable). Verified second-hand value must be at least{" "}
+                {formatLkr(config.minAssetValueLkr)} (you can also combine two
+                smaller items).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200/70 bg-white/90 p-3">
+            <BadgeCheck className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+            <div className="space-y-1">
+              <p className="font-semibold text-slate-900">
+                3. Branded, Budget &amp; Copies Welcome
+              </p>
+              <p className="leading-relaxed text-slate-600">
+                Original brands, budget brands, and working copies are all
+                accepted as long as the real current resale price can be proven
+                transparently before handoff.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Search & Category Filter Bar */}
       <Card className="border-slate-200/90 bg-white">
@@ -111,7 +170,7 @@ export function AcceptedItemsCatalog({
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search item (e.g. Casio, AirPods, JBL, power bank, keyboard, guitar...)"
+              placeholder="Search item type (e.g. earbuds, multiplugs, scientific calculators, power banks...)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-10 pr-9 pl-9 text-sm"
@@ -158,25 +217,25 @@ export function AcceptedItemsCatalog({
             </div>
 
             <span className="text-xs text-muted-foreground">
-              Showing {visibleItems.length} of {filteredItems.length} items
+              Showing {filteredItems.length} of {items.length} item types
             </span>
           </div>
         </CardContent>
       </Card>
 
-      {/* Catalog Grid */}
-      {visibleItems.length === 0 ? (
+      {/* Simple Category-Grouped Directory */}
+      {groupedByCategory.length === 0 ? (
         <Card className="border-dashed border-slate-300 bg-white/80">
-          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-            <ShieldCheck className="size-9 text-slate-400" />
+          <CardContent className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+            <ShieldCheck className="size-8 text-slate-400" />
             <div className="space-y-1">
               <p className="text-sm font-semibold text-slate-800">
-                No matching item found in the Price Guide
+                Not listed above? You can still ask us!
               </p>
               <p className="max-w-md text-xs text-muted-foreground">
-                Have another working electronic or study item worth at least{" "}
-                {formatLkr(config.minAssetValueLkr)}? Send a photo on WhatsApp
-                for a manual valuation.
+                We accept any working student item whose real market price can
+                be proven and equals at least {formatLkr(config.minAssetValueLkr)}
+                .
               </p>
             </div>
             {config.adminWhatsapp && (
@@ -198,79 +257,62 @@ export function AcceptedItemsCatalog({
           </CardContent>
         </Card>
       ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleItems.map((item) => (
-                <Card
-                  key={item.id}
-                  className="flex flex-col overflow-hidden border-slate-200/90 bg-white transition-shadow hover:shadow-md"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.imageUrl || DEFAULT_ACCEPTED_ITEM_IMAGE}
-                      alt={item.name}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                    <Badge
-                      variant="secondary"
-                      className="absolute top-2.5 left-2.5 bg-white/95 text-[11px] font-medium text-slate-800 shadow-xs"
-                    >
-                      {item.category}
-                    </Badge>
-                  </div>
-
-                  <CardHeader className="pb-2">
-                    <CardTitle className="line-clamp-1 text-base font-bold text-slate-900">
-                      {item.name}
-                    </CardTitle>
-                    <CardDescription className="line-clamp-2 min-h-[2.25rem] text-xs leading-relaxed text-slate-600">
-                      {item.conditionNotes}
-                    </CardDescription>
-                  </CardHeader>
-
-                  <CardContent className="mt-auto space-y-2 pb-3">
-                    <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
-                      <span className="text-[11px] text-muted-foreground">
-                        Standard Value
-                      </span>
-                      <span className="font-mono text-sm font-bold text-slate-900">
-                        {formatLkr(item.estimatedValue)}
-                      </span>
-                    </div>
-                  </CardContent>
-
-                  <CardFooter className="border-t bg-slate-50/60 py-2.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => onSelectItem(item)}
-                      className="w-full bg-slate-900 text-white hover:bg-slate-800"
-                    >
-                      Use in Calculator
-                      <ArrowUpRight className="size-3.5" />
-                    </Button>
-                  </CardFooter>
-                </Card>
-            ))}
-          </div>
-
-          {!isFiltering && filteredItems.length > INITIAL_VISIBLE_COUNT && (
-            <div className="flex justify-center pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowAll((prev) => !prev)}
-              >
-                {showAll
-                  ? "Show Fewer Items"
-                  : `Show All ${filteredItems.length} Accepted Items`}
-              </Button>
-            </div>
-          )}
-        </>
+        <div className="grid gap-4 md:grid-cols-2">
+          {groupedByCategory.map(([category, categoryItems]) => (
+            <Card key={category} className="border-slate-200/90 bg-white">
+              <CardHeader className="flex flex-row items-center justify-between border-b bg-slate-50/60 py-3.5">
+                <CardTitle className="text-sm font-bold text-slate-900">
+                  {category}
+                </CardTitle>
+                <Badge variant="secondary" className="font-mono text-[11px]">
+                  {categoryItems.length}
+                </Badge>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2 pt-4">
+                {categoryItems.map((item) => (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onSelectItem(item)}
+                    className="h-auto gap-1.5 rounded-full border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
+                  >
+                    {item.name}
+                    <ArrowUpRight className="size-3 text-slate-400" />
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
+
+      {/* Bottom Other-Items Prompt */}
+      <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-xs sm:flex-row sm:items-center">
+        <p className="text-slate-600">
+          Have another working item whose real price can be proven (bill, Daraz
+          order, or live SL listing)? Send a quick photo on WhatsApp before
+          meeting.
+        </p>
+        {config.adminWhatsapp && (
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="shrink-0 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+          >
+            <a
+              href={customInquiryHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle className="size-3.5" />
+              Check Another Item
+            </a>
+          </Button>
+        )}
+      </div>
     </section>
   );
 }

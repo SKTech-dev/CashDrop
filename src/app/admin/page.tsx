@@ -128,7 +128,7 @@ export default async function AdminDashboardPage() {
                 className="flex-none gap-2 rounded-none px-2.5 py-2 text-sm font-semibold data-active:text-emerald-700 after:bottom-0 after:bg-emerald-600"
               >
                 <ListChecks className="size-4" />
-                Accepted Items &amp; Price Guide
+                Accepted Items
                 <Badge variant="secondary" className="font-mono text-[11px]">
                   {acceptedItems.length}
                 </Badge>

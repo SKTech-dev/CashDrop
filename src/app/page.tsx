@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LockKeyhole, Mail, MapPin, MessageCircle, Clock } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Clock } from "lucide-react";
 import { CashDropLogo } from "@/components/brand/cashdrop-logo";
 import {
   BottomCtaBanner,
@@ -89,12 +89,6 @@ export default async function HomePage() {
               className="bg-emerald-600 text-white hover:bg-emerald-700"
             >
               <a href="#calculator">Get Quote</a>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/admin">
-                <LockKeyhole className="size-3.5" />
-                <span className="hidden sm:inline">Admin</span>
-              </Link>
             </Button>
           </nav>
         </div>
